@@ -39,9 +39,11 @@ import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.ui.NavDisplay
 import greenhouse.shared.generated.resources.Res
+import greenhouse.shared.generated.resources.icon_alerta
 import greenhouse.shared.generated.resources.icon_categoria
 import greenhouse.shared.generated.resources.icon_desconto
 import greenhouse.shared.generated.resources.icon_estoque
+import greenhouse.shared.generated.resources.icon_especie
 import greenhouse.shared.generated.resources.icon_compra
 import greenhouse.shared.generated.resources.icon_forma_pagamento
 import greenhouse.shared.generated.resources.icon_fornecedor
@@ -50,8 +52,10 @@ import greenhouse.shared.generated.resources.icon_home
 import greenhouse.shared.generated.resources.icon_produto
 import greenhouse.shared.generated.resources.icon_voltar
 import kotlinx.coroutines.launch
+import org.greenhouse.app.viewmodel.AlertaViewModel
 import org.greenhouse.app.viewmodel.CategoriaViewModel
 import org.greenhouse.app.viewmodel.DescontoViewModel
+import org.greenhouse.app.viewmodel.EspecieViewModel
 import org.greenhouse.app.viewmodel.EstoqueViewModel
 import org.greenhouse.app.viewmodel.CompraFornecedorViewModel
 import org.greenhouse.app.viewmodel.FormaPagamentoViewModel
@@ -65,8 +69,10 @@ import org.greenhouse.ui.components.ToastNotificationType
 import org.greenhouse.ui.screens.compraFornecedor.CompraFornecedorGestaoScreen
 import org.greenhouse.ui.screens.compraFornecedor.model.CompraFornecedorCadastroData
 import org.greenhouse.ui.screens.compraFornecedor.model.StatusCompraCadastro
+import org.greenhouse.ui.navigation.AlertaRotas
 import org.greenhouse.ui.navigation.CategoriaRotas
 import org.greenhouse.ui.navigation.DescontoRotas
+import org.greenhouse.ui.navigation.EspecieRotas
 import org.greenhouse.ui.navigation.EstoqueRotas
 import org.greenhouse.ui.navigation.ModulosRotas
 import org.greenhouse.ui.navigation.ProdutoRotas
@@ -80,6 +86,10 @@ import org.greenhouse.ui.screens.categoria.CategoriaFormulario
 import org.greenhouse.ui.screens.categoria.CategoriaListagem
 import org.greenhouse.ui.screens.desconto.DescontoEdicao
 import org.greenhouse.ui.screens.desconto.DescontoLista
+import org.greenhouse.ui.screens.alerta.AlertaEdicao
+import org.greenhouse.ui.screens.alerta.AlertaLista
+import org.greenhouse.ui.screens.especie.EspecieEdicao
+import org.greenhouse.ui.screens.especie.EspecieLista
 import org.greenhouse.ui.screens.estoque.EstoqueEdicao
 import org.greenhouse.ui.screens.estoque.EstoqueLista
 import org.greenhouse.ui.screens.produto.ProdutoFormulario
@@ -101,6 +111,8 @@ fun CatalogoScreen(
     produtoViewModel: ProdutoViewModel,
     descontoViewModel: DescontoViewModel,
     estoqueViewModel: EstoqueViewModel,
+    especieViewModel: EspecieViewModel,
+    alertaViewModel: AlertaViewModel,
     funcionarioViewModel: FuncionarioViewModel,
     fornecedorViewModel: FornecedorViewModel,
     formaPagamentoViewModel: FormaPagamentoViewModel,
@@ -119,6 +131,8 @@ fun CatalogoScreen(
     MostrarMensagem(snackbar, produtoViewModel.mensagem)
     MostrarMensagem(snackbar, descontoViewModel.mensagem)
     MostrarMensagem(snackbar, estoqueViewModel.mensagem)
+    MostrarMensagem(snackbar, especieViewModel.mensagem)
+    MostrarMensagem(snackbar, alertaViewModel.mensagem)
 
     val moduloAtual = principalViewModel.backStackModulos.last()
     val emCategorias = moduloAtual == ModulosRotas.categorias
@@ -128,6 +142,9 @@ fun CatalogoScreen(
     val emFornecedores = moduloAtual == ModulosRotas.fornecedores
     val emFormasPagamento = moduloAtual == ModulosRotas.formasPagamento
     val emCompras = moduloAtual == ModulosRotas.compras
+    val emEstoque = moduloAtual == ModulosRotas.estoque
+    val emEspecies = moduloAtual == ModulosRotas.especies
+    val emAlertas = moduloAtual == ModulosRotas.alertas
     val emListagem =
         when (moduloAtual) {
             ModulosRotas.categorias -> categoriaViewModel.backStack.last() == CategoriaRotas.listagem
@@ -138,6 +155,8 @@ fun CatalogoScreen(
             ModulosRotas.fornecedores -> !fornecedorViewModel.exibindoFormulario
             ModulosRotas.formasPagamento -> !formaPagamentoViewModel.exibindoFormulario.value
             ModulosRotas.compras -> !compraFornecedorViewModel.exibindoFormulario
+            ModulosRotas.especies -> especieViewModel.backStack.last() == EspecieRotas.listagem
+            ModulosRotas.alertas -> alertaViewModel.backStack.last() == AlertaRotas.listagem
         }
     val emListagemPrincipal =
         emListagem &&
@@ -152,9 +171,13 @@ fun CatalogoScreen(
             ModulosRotas.fornecedores -> fornecedorViewModel.exibindoFormulario
             ModulosRotas.formasPagamento -> formaPagamentoViewModel.exibindoFormulario.value
             ModulosRotas.compras -> compraFornecedorViewModel.exibindoFormulario
+            ModulosRotas.especies -> especieViewModel.backStack.last() is EspecieRotas.formulario
+            ModulosRotas.alertas -> alertaViewModel.backStack.last() is AlertaRotas.formulario
         }
     val tituloModulo =
         when (moduloAtual) {
+            ModulosRotas.especies -> "Gestao de Especies"
+            ModulosRotas.alertas -> "Gestao de Alertas IoT"
             ModulosRotas.categorias -> "Gestão de Categorias"
             ModulosRotas.produtos -> "Gestão de Produtos"
             ModulosRotas.descontos -> "Gestão de Descontos"
@@ -175,6 +198,8 @@ fun CatalogoScreen(
             ModulosRotas.fornecedores -> fornecedorViewModel.voltarParaListagem()
             ModulosRotas.formasPagamento -> formaPagamentoViewModel.voltarParaListagem()
             ModulosRotas.compras -> compraFornecedorViewModel.voltarParaListagem()
+            ModulosRotas.especies -> especieViewModel.irParaListagem()
+            ModulosRotas.alertas -> alertaViewModel.irParaListagem()
         }
     }
 
@@ -196,6 +221,8 @@ fun CatalogoScreen(
                     }
                 }
             }
+            ModulosRotas.especies -> especieViewModel.novo()
+            ModulosRotas.alertas -> alertaViewModel.novo()
         }
     }
 
@@ -242,6 +269,14 @@ fun CatalogoScreen(
                         principalViewModel.abrirModulo(ModulosRotas.compras)
                         scope.launch { drawerState.close() }
                     }
+                    ItemGaveta("Especies", Res.drawable.icon_especie, emEspecies) {
+                        principalViewModel.abrirModulo(ModulosRotas.especies)
+                        scope.launch { drawerState.close() }
+                    }
+                    ItemGaveta("Alertas", Res.drawable.icon_alerta, emAlertas) {
+                        principalViewModel.abrirModulo(ModulosRotas.alertas)
+                        scope.launch { drawerState.close() }
+                    }
                 }
             }
         },
@@ -269,6 +304,8 @@ fun CatalogoScreen(
                                     emFornecedores -> fornecedorViewModel.voltarParaListagem()
                                     emFormasPagamento -> formaPagamentoViewModel.voltarParaListagem()
                                     emCompras -> compraFornecedorViewModel.voltarParaListagem()
+                                    emEspecies -> especieViewModel.irParaListagem()
+                                    emAlertas -> alertaViewModel.irParaListagem()
                                     else -> estoqueViewModel.irParaListagem()
                                 }
                             },
@@ -353,6 +390,12 @@ fun CatalogoScreen(
                                     embedded = true,
                                 )
                             }
+                        }
+                        entry<ModulosRotas.especies> {
+                            EspeciesScreen(padding = paddingIt, viewModel = especieViewModel, onShowToast = onShowToast)
+                        }
+                        entry<ModulosRotas.alertas> {
+                            AlertasScreen(padding = paddingIt, viewModel = alertaViewModel, onShowToast = onShowToast)
                         }
                     },
             )
@@ -469,6 +512,80 @@ private fun EstoquesScreen(
                     )
                 }
             },
+    )
+}
+
+@Composable
+private fun EspeciesScreen(
+    padding: PaddingValues,
+    viewModel: EspecieViewModel,
+    onShowToast: (String, ToastNotificationType) -> Unit,
+) {
+    val especies by viewModel.lista.collectAsState()
+    LaunchedEffect(Unit) { viewModel.carregar() }
+    NavDisplay(
+        backStack = viewModel.backStack,
+        entryProvider = entryProvider<NavKey> {
+            entry<EspecieRotas.listagem> {
+                EspecieLista(
+                    especies = especies,
+                    onBack = viewModel::irParaListagem,
+                    onCreate = viewModel::novo,
+                    onEdit = viewModel::editar,
+                    onDelete = { especie -> viewModel.excluir(especie) { onShowToast(it, ToastNotificationType.DESTRUCTIVE) } },
+                    padding = padding,
+                    embedded = true,
+                )
+            }
+            entry<EspecieRotas.formulario> {
+                EspecieEdicao(
+                    viewModel = viewModel,
+                    onBack = viewModel::irParaListagem,
+                    onSuccess = { onShowToast(it, ToastNotificationType.SUCCESS) },
+                    padding = padding,
+                    embedded = true,
+                )
+            }
+        },
+    )
+}
+
+@Composable
+private fun AlertasScreen(
+    padding: PaddingValues,
+    viewModel: AlertaViewModel,
+    onShowToast: (String, ToastNotificationType) -> Unit,
+) {
+    val alertas by viewModel.lista.collectAsState()
+    LaunchedEffect(Unit) { viewModel.carregar() }
+    NavDisplay(
+        backStack = viewModel.backStack,
+        entryProvider = entryProvider<NavKey> {
+            entry<AlertaRotas.listagem> {
+                AlertaLista(
+                    alertas = alertas,
+                    onBack = viewModel::irParaListagem,
+                    onCreate = viewModel::novo,
+                    onEdit = viewModel::editar,
+                    onToggleStatus = { alerta ->
+                        viewModel.alternarStatus(alerta) { mensagem ->
+                            onShowToast(mensagem, if (alerta.ativo) ToastNotificationType.DESTRUCTIVE else ToastNotificationType.SUCCESS)
+                        }
+                    },
+                    padding = padding,
+                    embedded = true,
+                )
+            }
+            entry<AlertaRotas.formulario> {
+                AlertaEdicao(
+                    viewModel = viewModel,
+                    onBack = viewModel::irParaListagem,
+                    onSuccess = { onShowToast(it, ToastNotificationType.SUCCESS) },
+                    padding = padding,
+                    embedded = true,
+                )
+            }
+        },
     )
 }
 
