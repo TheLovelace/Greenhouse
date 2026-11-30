@@ -21,3 +21,5 @@ node_modules/
 .env.*.local
 .devin/
 General
+# Credenciais locais do ESP32
+/firmware/sketch_greenhouse/secrets.h
