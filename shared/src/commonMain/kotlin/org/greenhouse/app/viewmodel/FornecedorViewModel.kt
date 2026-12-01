@@ -1,5 +1,6 @@
 package org.greenhouse.app.viewmodel
 
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -17,6 +18,10 @@ import org.greenhouse.app.model.FornecedorRequest
 import org.greenhouse.app.repository.FornecedorRepositorioRemoto
 import org.greenhouse.app.repository.mensagemDeErro
 import org.greenhouse.ui.screens.fornecedor.model.FornecedorCadastroData
+import org.greenhouse.ui.screens.fornecedor.model.FornecedorCadastroForm
+import org.greenhouse.ui.screens.fornecedor.validation.formatarCnpj
+import org.greenhouse.ui.screens.fornecedor.validation.toFornecedorCadastroDataOrNull
+import org.greenhouse.ui.screens.fornecedor.validation.validarFornecedorCadastro
 
 class FornecedorViewModel(
     private val repositorio: FornecedorRepositorioRemoto,
@@ -36,6 +41,16 @@ class FornecedorViewModel(
         private set
     var busca by mutableStateOf("")
         private set
+
+    var id: MutableState<String> = mutableStateOf("")
+    var nome: MutableState<String> = mutableStateOf("")
+    var cnpj: MutableState<String> = mutableStateOf("")
+    var telefone: MutableState<String> = mutableStateOf("")
+    var email: MutableState<String> = mutableStateOf("")
+    var contato: MutableState<String> = mutableStateOf("")
+    var prazoMedioEntregaDias: MutableState<String> = mutableStateOf("")
+    var ativo: MutableState<Boolean> = mutableStateOf(true)
+    var erros: MutableState<Map<String, String>> = mutableStateOf(emptyMap())
 
     private var carregamento: Job? = null
 
@@ -72,13 +87,24 @@ class FornecedorViewModel(
 
     fun novo() {
         fornecedorEmEdicao = null
+        limparCampos()
         limparErro()
         exibindoFormulario = true
     }
 
     fun editar(id: Long) {
         executar("Não foi possível consultar o fornecedor") {
-            fornecedorEmEdicao = repositorio.buscarPorId(id)
+            val fornecedor = repositorio.buscarPorId(id)
+            fornecedorEmEdicao = fornecedor
+            this.id.value = fornecedor.id.toString()
+            nome.value = fornecedor.nome
+            cnpj.value = fornecedor.cnpj?.let(::formatarCnpj).orEmpty()
+            telefone.value = fornecedor.telefone.orEmpty()
+            email.value = fornecedor.email.orEmpty()
+            contato.value = fornecedor.contato.orEmpty()
+            prazoMedioEntregaDias.value = fornecedor.prazoMedioEntregaDias?.toString().orEmpty()
+            ativo.value = fornecedor.ativo
+            erros.value = emptyMap()
             exibindoFormulario = true
         }
     }
@@ -90,6 +116,7 @@ class FornecedorViewModel(
 
     private fun fecharFormulario() {
         fornecedorEmEdicao = null
+        limparCampos()
         limparErro()
         exibindoFormulario = false
     }
@@ -98,10 +125,47 @@ class FornecedorViewModel(
         mensagemErro = null
     }
 
+    fun limparCampos() {
+        id.value = ""
+        nome.value = ""
+        cnpj.value = ""
+        telefone.value = ""
+        email.value = ""
+        contato.value = ""
+        prazoMedioEntregaDias.value = ""
+        ativo.value = true
+        erros.value = emptyMap()
+    }
+
+    fun formularioAlterado() {
+        if (isSalvando) return
+        limparErro()
+        if (erros.value.isNotEmpty()) {
+            erros.value = validarFornecedorCadastro(formulario())
+        }
+    }
+
+    fun validarFormulario(): FornecedorCadastroData? {
+        val form = formulario()
+        erros.value = validarFornecedorCadastro(form)
+        return form.toFornecedorCadastroDataOrNull()
+    }
+
+    private fun formulario() =
+        FornecedorCadastroForm(
+            nome = nome.value,
+            cnpj = cnpj.value,
+            telefone = telefone.value,
+            email = email.value,
+            contato = contato.value,
+            prazoMedioEntregaDias = prazoMedioEntregaDias.value,
+            ativo = ativo.value,
+        )
+
     fun gravar(
-        dados: FornecedorCadastroData,
-        onSuccess: (String) -> Unit,
+        onSuccess: (String, FornecedorCadastroData) -> Unit,
     ) {
+        val dados = validarFormulario() ?: return
         val atual = fornecedorEmEdicao
         val request =
             FornecedorRequest(
@@ -127,6 +191,7 @@ class FornecedorViewModel(
                 } else {
                     "Fornecedor atualizado com sucesso."
                 },
+                dados,
             )
         }
     }
