@@ -11,6 +11,9 @@
 - **Grupo:** Lovelace
 - **Repositório do Github:** https://github.com/TheLovelace/Greenhouse
 
+[![Demonstração Greenhouse](https://img.shields.io/badge/DEMONSTRAÇÃO-ASSISTIR%20VÍDEO-2E7D32?style=for-the-badge&logo=youtube&logoColor=white)](https://youtu.be/-uFIPkfv35Q)
+[![Plano de Testes](https://img.shields.io/badge/PLANO%20DE%20TESTES-ASSISTIR%20VÍDEO-2E7D32?style=for-the-badge&logo=youtube&logoColor=white)](https://youtu.be/B6qbX6iOMUo)
+
 <h2 align="start"> 
   <img src=".github/assets/icon_integrantes.png" width="25"/> 
   <b>Integrantes e Responsabilidades</b>
@@ -293,6 +296,49 @@ Use os comandos da seção correspondente ao seu sistema: PowerShell no Windows 
 
 O backend precisa de `DATABASE_URL`, uma URL JDBC para PostgreSQL e usa `JWT_SECRET` como chave de assinatura dos tokens JWT. Use o banco de dados fornecido pela equipe e uma chave aleatória com pelo menos 32 bytes (vide `.env.test.local`). Os exemplos abaixo contêm apenas marcadores: substitua-os localmente. Nunca publique credenciais ou a chave real no README, no código-fonte ou em commits.
 
+### Arquivo de exemplo de variáveis de ambiente
+
+O arquivo [`.env.example`](.env.example) documenta as variáveis utilizadas pelo backend e pelos testes opcionais de MQTT e e-mail. Este é o conteúdo de referência:
+
+```env
+# Banco de dados
+DATABASE_URL=
+JWT_SECRET=
+
+# MQTT - HiveMQ Cloud
+MQTT_BROKER_URL=
+MQTT_CLIENT_ID=
+MQTT_USERNAME=
+MQTT_PASSWORD=
+MQTT_QOS=1
+
+# Servico de e-mail
+MAIL_HOST=
+MAIL_PORT=587
+MAIL_USERNAME=
+MAIL_PASSWORD=
+
+# Alertas IoT
+ALERTA_EMAIL_REMETENTE=
+ALERTA_EMAIL_DESTINO=
+```
+
+Para criar o arquivo local usado pelos testes JVM e pelo container de teste, copie o exemplo para `.env.test.local` e preencha as credenciais localmente:
+
+PowerShell (Windows):
+
+```powershell
+Copy-Item .env.example .env.test.local
+```
+
+Bash (macOS/Linux):
+
+```bash
+cp .env.example .env.test.local
+```
+
+`DATABASE_URL` e `JWT_SECRET` são necessários para iniciar o backend e executar os testes de integração. As variáveis MQTT e de e-mail podem permanecer vazias se esses serviços não forem utilizados; os testes específicos da fila IoT e de envio de e-mail exigem que sejam configuradas. Os valores vazios do exemplo são marcadores, não credenciais prontas para uso. O `.env.example` não é carregado automaticamente pelo `bootRun`: ao iniciar o backend diretamente, configure as variáveis no ambiente do terminal. As tasks de teste e `runTest` leem `.env.test.local`.
+
 Para iniciar o backend diretamente com Gradle, configure as duas variáveis no terminal antes de executar `bootRun`.
 
 PowerShell (Windows):
@@ -375,7 +421,9 @@ Bash (macOS/Linux):
 ./gradlew :serverApp:stopTest
 ```
 
-O container expõe o backend em `http://localhost:8081`. Os clientes **não** usam essa porta por padrão: a URL padrão é `http://localhost:8080/api` (Android Emulator: `http://10.0.2.2:8080/api`). Para usar o container, configure a URL correspondente antes de compilar/iniciar o cliente:
+O container expõe o backend em `http://localhost:8081`. Essa também é a porta padrão configurada nos clientes: `http://localhost:8081/api` (Android Emulator: `http://10.0.2.2:8081/api`). Para o backend iniciado por `bootRun`, que usa a porta `8080`, configure a URL correspondente antes de compilar/iniciar o cliente.
+
+Para usar o container, as URLs padrão já apontam para a porta `8081`; os comandos abaixo podem ser usados para defini-las explicitamente:
 
 PowerShell (Windows):
 
@@ -393,7 +441,21 @@ export API_URL_ANDROID="http://10.0.2.2:8081/api"
 
 ### Aplicações cliente
 
-Em um segundo terminal, escolha o cliente que deseja executar. O comando inicia/builda apenas o frontend; o backend precisa estar rodando separadamente. Para `bootRun`, use a URL padrão na porta `8080`; para `runTest`, configure as URLs para a porta `8081` como mostrado acima.
+Em um segundo terminal, escolha o cliente que deseja executar. O comando inicia/builda apenas o frontend; o backend precisa estar rodando separadamente. Por padrão, os clientes apontam para `runTest` na porta `8081`. Se estiver usando `bootRun`, configure `API_URL` para `http://localhost:8080/api` e `API_URL_ANDROID` para `http://10.0.2.2:8080/api` no Android Emulator.
+
+PowerShell (Windows):
+
+```powershell
+$env:API_URL = "http://localhost:8080/api"
+$env:API_URL_ANDROID = "http://10.0.2.2:8080/api"
+```
+
+Bash (macOS/Linux):
+
+```bash
+export API_URL="http://localhost:8080/api"
+export API_URL_ANDROID="http://10.0.2.2:8080/api"
+```
 
 PowerShell (Windows):
 
@@ -424,6 +486,13 @@ Bash (macOS/Linux):
 No Android Emulator, o endereço `10.0.2.2` aponta para o host da máquina. Em um dispositivo físico, configure `API_URL_ANDROID` com um endereço do host acessível pela rede local. As URLs são incorporadas ao código gerado pelo Gradle; se alterá-las, execute novamente o comando do cliente para recompilar.
 
 Para iOS, abra `iosApp/iosApp.xcodeproj` no Xcode em um Mac e execute pelo Xcode.
+
+### Demonstração em vídeo
+
+O vídeo de apresentação da aplicação está disponibilizado no YouTube:
+
+[![Demonstração Greenhouse](https://img.shields.io/badge/DEMONSTRAÇÃO-ASSISTIR%20VÍDEO-2E7D32?style=for-the-badge&logo=youtube&logoColor=white)](https://youtu.be/-uFIPkfv35Q)
+[![Plano de Testes](https://img.shields.io/badge/PLANO%20DE%20TESTES-ASSISTIR%20VÍDEO-2E7D32?style=for-the-badge&logo=youtube&logoColor=white)](https://youtu.be/B6qbX6iOMUo)
 
 <h2 align="start"> 
   <img src=".github/assets/icon_doc_api.png" width="25"/> 
