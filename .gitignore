@@ -23,3 +23,8 @@ node_modules/
 General
 # Credenciais locais do ESP32
 /firmware/sketch_greenhouse/secrets.h
+
+# Configuracoes locais e credenciais
+.env
+.env.*
+!.env.example
