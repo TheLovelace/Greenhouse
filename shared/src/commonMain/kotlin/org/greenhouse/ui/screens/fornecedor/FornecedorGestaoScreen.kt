@@ -9,14 +9,12 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import org.greenhouse.app.model.Fornecedor
 import org.greenhouse.app.viewmodel.FornecedorViewModel
 import org.greenhouse.ui.components.CadastroConfirmacao
 import org.greenhouse.ui.components.CadastroListagem
 import org.greenhouse.ui.components.CadastroListagemItem
 import org.greenhouse.ui.components.ToastNotificationType
 import org.greenhouse.ui.screens.fornecedor.model.FornecedorCadastroData
-import org.greenhouse.ui.screens.fornecedor.model.FornecedorCadastroForm
 import org.greenhouse.ui.screens.fornecedor.validation.formatarCnpj
 
 @Composable
@@ -36,27 +34,26 @@ fun FornecedorGestaoScreen(
         val fornecedor = viewModel.fornecedorEmEdicao
         var dadosParaInativar by remember { mutableStateOf<FornecedorCadastroData?>(null) }
 
-        fun gravar(dados: FornecedorCadastroData) {
-            viewModel.gravar(dados) { mensagem ->
+        fun gravar() {
+            viewModel.gravar { mensagem, dados ->
                 onShowToast(mensagem, ToastNotificationType.SUCCESS)
                 onAfterSave(dados)
             }
         }
 
         FornecedorCadastro(
+            viewModel = viewModel,
             onBack = viewModel::voltarParaListagem,
-            onSave = { dados ->
-                if (fornecedor?.ativo == true && !dados.ativo) {
-                    dadosParaInativar = dados
-                } else {
-                    gravar(dados)
+            onSave = {
+                val dados = viewModel.validarFormulario()
+                if (dados != null) {
+                    if (fornecedor?.ativo == true && !dados.ativo) {
+                        dadosParaInativar = dados
+                    } else {
+                        gravar()
+                    }
                 }
             },
-            initialForm = fornecedor?.toCadastroForm() ?: FornecedorCadastroForm(),
-            recordId = fornecedor?.id,
-            isSaving = viewModel.isSalvando,
-            errorMessage = viewModel.mensagemErro,
-            onFormChanged = viewModel::limparErro,
             embedded = embedded,
         )
         dadosParaInativar?.let { dados ->
@@ -66,7 +63,7 @@ fun FornecedorGestaoScreen(
                 rotuloConfirmar = "Inativar",
                 onConfirm = {
                     dadosParaInativar = null
-                    gravar(dados)
+                    gravar()
                 },
                 onDismiss = { dadosParaInativar = null },
             )
@@ -113,14 +110,3 @@ fun FornecedorGestaoScreen(
         )
     }
 }
-
-private fun Fornecedor.toCadastroForm() =
-    FornecedorCadastroForm(
-        nome = nome,
-        cnpj = cnpj?.let(::formatarCnpj).orEmpty(),
-        telefone = telefone.orEmpty(),
-        email = email.orEmpty(),
-        contato = contato.orEmpty(),
-        ativo = ativo,
-        prazoMedioEntregaDias = prazoMedioEntregaDias?.toString().orEmpty(),
-    )

@@ -31,10 +31,6 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
@@ -42,12 +38,9 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import greenhouse.shared.generated.resources.Res
 import greenhouse.shared.generated.resources.icon_voltar
-import org.greenhouse.ui.screens.fornecedor.model.FornecedorCadastroData
-import org.greenhouse.ui.screens.fornecedor.model.FornecedorCadastroForm
+import org.greenhouse.app.viewmodel.FornecedorViewModel
 import org.greenhouse.ui.screens.fornecedor.validation.formatarCnpj
 import org.greenhouse.ui.screens.fornecedor.validation.formatarDigitosFornecedor
-import org.greenhouse.ui.screens.fornecedor.validation.toFornecedorCadastroDataOrNull
-import org.greenhouse.ui.screens.fornecedor.validation.validarFornecedorCadastro
 import org.greenhouse.ui.theme.AppTypography
 import org.greenhouse.ui.theme.Background
 import org.greenhouse.ui.theme.Gray
@@ -61,34 +54,30 @@ import org.jetbrains.compose.resources.painterResource
 
 @Composable
 fun FornecedorCadastro(
+    viewModel: FornecedorViewModel,
     onBack: () -> Unit,
-    onSave: (FornecedorCadastroData) -> Unit,
-    initialForm: FornecedorCadastroForm = FornecedorCadastroForm(),
-    recordId: Long? = null,
-    isSaving: Boolean = false,
-    errorMessage: String? = null,
-    onFormChanged: () -> Unit = {},
+    onSave: () -> Unit,
     embedded: Boolean = false,
 ) {
     val typography = AppTypography()
-    var form by remember(recordId) { mutableStateOf(initialForm) }
-    var errors by remember(recordId) { mutableStateOf(emptyMap<String, String>()) }
+    val errors = viewModel.erros.value
+    val recordId = viewModel.id.value.toLongOrNull()
+    val isSaving = viewModel.isSalvando
+    val errorMessage = viewModel.mensagemErro
 
-    fun updateForm(updatedForm: FornecedorCadastroForm) {
+    fun updateForm(update: () -> Unit) {
         if (isSaving) return
-        form = updatedForm
-        onFormChanged()
-        if (errors.isNotEmpty()) {
-            errors = validarFornecedorCadastro(updatedForm)
-        }
+        update()
+        viewModel.formularioAlterado()
     }
 
     fun cancelarOuLimpar() {
+        if (isSaving) return
         if (recordId != null) {
             onBack()
         } else {
-            errors = emptyMap()
-            updateForm(initialForm)
+            viewModel.limparCampos()
+            viewModel.limparErro()
         }
     }
 
@@ -144,8 +133,8 @@ fun FornecedorCadastro(
             FornecedorTextField(
                 label = "Nome",
                 required = true,
-                value = form.nome,
-                onValueChange = { updateForm(form.copy(nome = it)) },
+                value = viewModel.nome.value,
+                onValueChange = { updateForm { viewModel.nome.value = it } },
                 placeholder = "Informe o nome do fornecedor",
                 error = errors["nome"],
                 keyboardType = KeyboardType.Text,
@@ -158,9 +147,9 @@ fun FornecedorCadastro(
                     Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
                         FornecedorTextField(
                             label = "CNPJ",
-                            value = form.cnpj,
+                            value = viewModel.cnpj.value,
                             onValueChange = { value ->
-                                updateForm(form.copy(cnpj = formatarCnpj(value)))
+                                updateForm { viewModel.cnpj.value = formatarCnpj(value) }
                             },
                             placeholder = "Somente números (14 dígitos)",
                             error = errors["cnpj"],
@@ -168,8 +157,8 @@ fun FornecedorCadastro(
                         )
                         FornecedorTextField(
                             label = "Telefone",
-                            value = form.telefone,
-                            onValueChange = { updateForm(form.copy(telefone = it)) },
+                            value = viewModel.telefone.value,
+                            onValueChange = { updateForm { viewModel.telefone.value = it } },
                             placeholder = "Ex.: (11) 99999-9999",
                             error = errors["telefone"],
                             keyboardType = KeyboardType.Phone,
@@ -179,9 +168,9 @@ fun FornecedorCadastro(
                     Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                         FornecedorTextField(
                             label = "CNPJ",
-                            value = form.cnpj,
+                            value = viewModel.cnpj.value,
                             onValueChange = { value ->
-                                updateForm(form.copy(cnpj = formatarCnpj(value)))
+                                updateForm { viewModel.cnpj.value = formatarCnpj(value) }
                             },
                             placeholder = "Somente números (14 dígitos)",
                             error = errors["cnpj"],
@@ -190,8 +179,8 @@ fun FornecedorCadastro(
                         )
                         FornecedorTextField(
                             label = "Telefone",
-                            value = form.telefone,
-                            onValueChange = { updateForm(form.copy(telefone = it)) },
+                            value = viewModel.telefone.value,
+                            onValueChange = { updateForm { viewModel.telefone.value = it } },
                             placeholder = "Ex.: (11) 99999-9999",
                             error = errors["telefone"],
                             keyboardType = KeyboardType.Phone,
@@ -208,16 +197,16 @@ fun FornecedorCadastro(
                     Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
                         FornecedorTextField(
                             label = "E-mail",
-                            value = form.email,
-                            onValueChange = { updateForm(form.copy(email = it)) },
+                            value = viewModel.email.value,
+                            onValueChange = { updateForm { viewModel.email.value = it } },
                             placeholder = "Ex.: contato@fornecedor.com",
                             error = errors["email"],
                             keyboardType = KeyboardType.Email,
                         )
                         FornecedorTextField(
                             label = "Contato",
-                            value = form.contato,
-                            onValueChange = { updateForm(form.copy(contato = it)) },
+                            value = viewModel.contato.value,
+                            onValueChange = { updateForm { viewModel.contato.value = it } },
                             placeholder = "Nome do contato no fornecedor",
                             error = errors["contato"],
                             keyboardType = KeyboardType.Text,
@@ -227,8 +216,8 @@ fun FornecedorCadastro(
                     Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                         FornecedorTextField(
                             label = "E-mail",
-                            value = form.email,
-                            onValueChange = { updateForm(form.copy(email = it)) },
+                            value = viewModel.email.value,
+                            onValueChange = { updateForm { viewModel.email.value = it } },
                             placeholder = "Ex.: contato@fornecedor.com",
                             error = errors["email"],
                             keyboardType = KeyboardType.Email,
@@ -236,8 +225,8 @@ fun FornecedorCadastro(
                         )
                         FornecedorTextField(
                             label = "Contato",
-                            value = form.contato,
-                            onValueChange = { updateForm(form.copy(contato = it)) },
+                            value = viewModel.contato.value,
+                            onValueChange = { updateForm { viewModel.contato.value = it } },
                             placeholder = "Nome do contato no fornecedor",
                             error = errors["contato"],
                             keyboardType = KeyboardType.Text,
@@ -251,9 +240,9 @@ fun FornecedorCadastro(
 
             FornecedorTextField(
                 label = "Prazo médio de entrega (dias)",
-                value = form.prazoMedioEntregaDias,
+                value = viewModel.prazoMedioEntregaDias.value,
                 onValueChange = { value ->
-                    updateForm(form.copy(prazoMedioEntregaDias = formatarDigitosFornecedor(value)))
+                    updateForm { viewModel.prazoMedioEntregaDias.value = formatarDigitosFornecedor(value) }
                 },
                 placeholder = "Ex.: 7",
                 error = errors["prazoMedioEntregaDias"],
@@ -262,8 +251,8 @@ fun FornecedorCadastro(
 
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Checkbox(
-                    checked = form.ativo,
-                    onCheckedChange = { updateForm(form.copy(ativo = it)) },
+                    checked = viewModel.ativo.value,
+                    onCheckedChange = { updateForm { viewModel.ativo.value = it } },
                     colors = CheckboxDefaults.colors(checkedColor = GreenPrimary, uncheckedColor = GreenPrimary),
                 )
                 Text("Fornecedor ativo", color = TextPrimary, style = typography.bodyMedium)
@@ -283,13 +272,7 @@ fun FornecedorCadastro(
                             modifier = Modifier.fillMaxWidth(),
                             typography = typography,
                             isSaving = isSaving,
-                            onClick = {
-                                saveFornecedorForm(
-                                    form = form,
-                                    onSave = onSave,
-                                    onValidationErrors = { errors = it },
-                                )
-                            },
+                            onClick = onSave,
                         )
                         FornecedorClearButton(
                             modifier = Modifier.fillMaxWidth(),
@@ -305,13 +288,7 @@ fun FornecedorCadastro(
                             modifier = Modifier.width(160.dp),
                             typography = typography,
                             isSaving = isSaving,
-                            onClick = {
-                                saveFornecedorForm(
-                                    form = form,
-                                    onSave = onSave,
-                                    onValidationErrors = { errors = it },
-                                )
-                            },
+                            onClick = onSave,
                         )
                         FornecedorClearButton(
                             modifier = Modifier.width(160.dp),
@@ -419,17 +396,5 @@ private fun FornecedorClearButton(
         colors = ButtonDefaults.outlinedButtonColors(contentColor = TextPrimary),
     ) {
         Text(text, style = typography.bodyMedium)
-    }
-}
-
-private fun saveFornecedorForm(
-    form: FornecedorCadastroForm,
-    onSave: (FornecedorCadastroData) -> Unit,
-    onValidationErrors: (Map<String, String>) -> Unit,
-) {
-    val validationErrors = validarFornecedorCadastro(form)
-    onValidationErrors(validationErrors)
-    if (validationErrors.isEmpty()) {
-        form.toFornecedorCadastroDataOrNull()?.let(onSave)
     }
 }

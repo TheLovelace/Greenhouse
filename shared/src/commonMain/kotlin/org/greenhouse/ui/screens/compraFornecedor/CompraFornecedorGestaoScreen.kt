@@ -43,8 +43,6 @@ import org.greenhouse.ui.components.CadastroListagem
 import org.greenhouse.ui.components.CadastroListagemItem
 import org.greenhouse.ui.components.ToastNotificationType
 import org.greenhouse.ui.screens.compraFornecedor.model.CompraFornecedorCadastroData
-import org.greenhouse.ui.screens.compraFornecedor.model.CompraFornecedorCadastroForm
-import org.greenhouse.ui.screens.compraFornecedor.model.CompraItemForm
 import org.greenhouse.ui.screens.compraFornecedor.model.StatusCompraCadastro
 import org.greenhouse.ui.theme.AppTypography
 import org.greenhouse.ui.theme.Background
@@ -73,18 +71,14 @@ fun CompraFornecedorGestaoScreen(
     when {
         viewModel.exibindoFormulario -> {
             CompraFornecedorCadastro(
+                viewModel = viewModel,
                 onBack = viewModel::voltarDoFormulario,
-                onSave = { dados ->
-                    viewModel.gravar(dados) { mensagem ->
+                onSave = {
+                    viewModel.gravar { mensagem, dados ->
                         onShowToast(mensagem, ToastNotificationType.SUCCESS)
                         onAfterSave(dados)
                     }
                 },
-                initialForm = compra?.toCadastroForm() ?: CompraFornecedorCadastroForm(),
-                recordId = compra?.id,
-                isSaving = viewModel.isSalvando,
-                errorMessage = viewModel.mensagemErro,
-                onFormChanged = viewModel::limparErro,
                 embedded = embedded,
             )
         }
@@ -278,20 +272,6 @@ private fun CompraFornecedor.detalhes(): List<String> {
         observacao?.takeIf(String::isNotBlank)?.let { "Observação: $it" },
     )
 }
-
-private fun CompraFornecedor.toCadastroForm() =
-    CompraFornecedorCadastroForm(
-        funcionarioId = funcionarioId.toString(),
-        fornecedorId = fornecedorId.toString(),
-        formaPagamentoId = formaPagamentoId.toString(),
-        dataCompra = dataCompra.toDataFormulario(),
-        status = status,
-        valorFrete = valorFrete?.toValorFormulario().orEmpty(),
-        freteIncluso = freteIncluso,
-        dataEntregaPrevista = dataEntregaPrevista?.toDataFormulario().orEmpty(),
-        observacao = observacao.orEmpty(),
-        itens = itens.map { CompraItemForm(it.produtoId.toString(), it.quantidade.toString(), it.valorUnitario.toValorFormulario()) },
-    )
 
 private fun String.toDataFormulario(): String = substringBefore('T').split('-').asReversed().joinToString("/")
 
