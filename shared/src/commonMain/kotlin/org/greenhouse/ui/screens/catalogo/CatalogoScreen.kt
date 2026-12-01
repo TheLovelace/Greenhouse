@@ -560,32 +560,41 @@ private fun AlertasScreen(
     LaunchedEffect(Unit) { viewModel.carregar() }
     NavDisplay(
         backStack = viewModel.backStack,
-        entryProvider = entryProvider<NavKey> {
-            entry<AlertaRotas.listagem> {
-                AlertaLista(
-                    alertas = alertas,
-                    onBack = viewModel::irParaListagem,
-                    onCreate = viewModel::novo,
-                    onEdit = viewModel::editar,
-                    onToggleStatus = { alerta ->
-                        viewModel.alternarStatus(alerta) { mensagem ->
-                            onShowToast(mensagem, if (alerta.ativo) ToastNotificationType.DESTRUCTIVE else ToastNotificationType.SUCCESS)
-                        }
-                    },
-                    padding = padding,
-                    embedded = true,
-                )
-            }
-            entry<AlertaRotas.formulario> {
-                AlertaEdicao(
-                    viewModel = viewModel,
-                    onBack = viewModel::irParaListagem,
-                    onSuccess = { onShowToast(it, ToastNotificationType.SUCCESS) },
-                    padding = padding,
-                    embedded = true,
-                )
-            }
-        },
+        entryProvider =
+            entryProvider<NavKey> {
+                entry<AlertaRotas.listagem> {
+                    AlertaLista(
+                        alertas = alertas,
+                        onBack = viewModel::irParaListagem,
+                        onCreate = viewModel::novo,
+                        onEdit = viewModel::editar,
+                        onRemove = { alerta ->
+                            viewModel.remover(alerta) { mensagem ->
+                                onShowToast(mensagem, ToastNotificationType.SUCCESS)
+                            }
+                        },
+                         onToggleStatus = { alerta ->
+                            viewModel.alternarStatus(alerta) { mensagem ->
+                                onShowToast(
+                                    mensagem,
+                                    if (alerta.ativo) ToastNotificationType.DESTRUCTIVE else ToastNotificationType.SUCCESS,
+                                )
+                            }
+                        },
+                        padding = padding,
+                        embedded = true,
+                    )
+                }
+                entry<AlertaRotas.formulario> {
+                    AlertaEdicao(
+                        viewModel = viewModel,
+                        onBack = viewModel::irParaListagem,
+                        onSuccess = { mensagem -> onShowToast(mensagem, ToastNotificationType.SUCCESS) },
+                        padding = padding,
+                        embedded = true,
+                    )
+                }
+             },
     )
 }
 

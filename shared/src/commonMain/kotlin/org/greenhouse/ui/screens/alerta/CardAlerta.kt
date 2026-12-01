@@ -28,6 +28,7 @@ import androidx.compose.ui.unit.dp
 import greenhouse.shared.generated.resources.Res
 import greenhouse.shared.generated.resources.icon_alerta
 import greenhouse.shared.generated.resources.icon_editar
+import greenhouse.shared.generated.resources.icon_excluir_light
 import org.greenhouse.ui.screens.alerta.model.AlertaItem
 import org.greenhouse.ui.theme.AppTypography
 import org.greenhouse.ui.theme.GreenPrimary
@@ -42,6 +43,7 @@ fun CardAlerta(
     alerta: AlertaItem,
     onEdit: () -> Unit,
     onToggleStatus: () -> Unit,
+    onRemove: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val typography = AppTypography()
@@ -154,6 +156,23 @@ fun CardAlerta(
                         "Editar",
                         modifier = Modifier.padding(start = 6.dp),
                         color = GreenPrimary,
+                        style = typography.labelLarge,
+                    )
+                }
+                OutlinedButton(
+                    onClick = onRemove,
+                    shape = RoundedCornerShape(14.dp),
+                    border = BorderStroke(1.dp, RedPrimary),
+                ) {
+                    Image(
+                        painter = painterResource(Res.drawable.icon_excluir_light),
+                        contentDescription = null,
+                        modifier = Modifier.size(18.dp),
+                    )
+                    Text(
+                        "Excluir",
+                        modifier = Modifier.padding(start = 6.dp),
+                        color = RedPrimary,
                         style = typography.labelLarge,
                     )
                 }

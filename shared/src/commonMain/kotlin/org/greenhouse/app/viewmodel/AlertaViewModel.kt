@@ -106,6 +106,17 @@ class AlertaViewModel(
         }
     }
 
+    fun remover(
+        alerta: AlertaItem,
+        onSuccess: (String) -> Unit = {},
+    ) {
+        executarRequisicao(mensagem, "Não foi possível excluir o alerta IoT") {
+            repositorio.remover(alerta.id)
+            atualizarLista()
+            onSuccess("Alerta IoT excluído com sucesso.")
+        }
+    }
+
     fun editar(alerta: AlertaItem) {
         id.value = alerta.id.toString()
         dispositivoIotId.value = alerta.dispositivoIotId.toString()

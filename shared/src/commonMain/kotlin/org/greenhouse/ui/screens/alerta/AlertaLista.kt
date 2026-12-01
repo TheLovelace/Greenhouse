@@ -70,6 +70,7 @@ fun AlertaLista(
     onCreate: () -> Unit,
     onEdit: (AlertaItem) -> Unit,
     onToggleStatus: (AlertaItem) -> Unit,
+    onRemove: (AlertaItem) -> Unit,
     padding: PaddingValues = PaddingValues(),
     embedded: Boolean = false,
 ) {
@@ -78,6 +79,7 @@ fun AlertaLista(
     var filtro by remember { mutableStateOf(FiltroAlerta.TODOS) }
     var filtroExpandido by remember { mutableStateOf(false) }
     var alertaParaAlterarStatus by remember { mutableStateOf<AlertaItem?>(null) }
+    var alertaParaExcluir by remember { mutableStateOf<AlertaItem?>(null) }
 
     val alertasFiltrados =
         alertas.filter { alerta ->
@@ -205,6 +207,7 @@ fun AlertaLista(
                             alerta = alerta,
                             onEdit = { onEdit(alerta) },
                             onToggleStatus = { alertaParaAlterarStatus = alerta },
+                            onRemove = { alertaParaExcluir = alerta },
                         )
                     }
                 }
@@ -276,6 +279,25 @@ fun AlertaLista(
                 ) {
                     Text("Cancelar")
                 }
+            },
+        )
+    }
+
+    alertaParaExcluir?.let { alerta ->
+        AlertDialog(
+            onDismissRequest = { alertaParaExcluir = null },
+            title = { Text("Excluir alerta") },
+            text = { Text("Deseja realmente excluir \"${alerta.titulo}\"?") },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        onRemove(alerta)
+                        alertaParaExcluir = null
+                    },
+                ) { Text("Excluir") }
+            },
+            dismissButton = {
+                TextButton(onClick = { alertaParaExcluir = null }) { Text("Cancelar") }
             },
         )
     }

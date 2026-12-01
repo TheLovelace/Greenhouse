@@ -134,6 +134,22 @@ paths:
         '403':
           description: Sem permissão.
 
+    delete:
+      tags:
+        - Alerta
+      summary: Excluir regra de alerta
+      responses:
+        '204':
+          description: Regra excluída.
+        '400':
+          description: ID inválido.
+        '404':
+          description: Regra não encontrada.
+        '401':
+          description: Não autorizado.
+        '403':
+          description: Sem permissão.
+
   /alertas/{id}/status:
     parameters:
       - $ref: '#/components/parameters/AlertaId'
