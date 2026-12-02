@@ -28,10 +28,12 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import greenhouse.shared.generated.resources.Res
 import greenhouse.shared.generated.resources.icon_cliente
+import greenhouse.shared.generated.resources.icon_especie
 import greenhouse.shared.generated.resources.icon_funcionario
 import greenhouse.shared.generated.resources.icon_pedido
 import greenhouse.shared.generated.resources.icon_produto
@@ -136,6 +138,7 @@ private fun CartoesMetricas(
 ) {
     val valorPedidos = metricas?.quantidadePedidos?.toString() ?: if (carregando) "…" else "—"
     val valorProdutos = metricas?.quantidadeProdutos?.toString() ?: if (carregando) "…" else "—"
+    val valorEspecies = metricas?.quantidadeEspecies?.toString() ?: if (carregando) "…" else "—"
     val valorClientes = metricas?.quantidadeClientes?.toString() ?: if (carregando) "…" else "—"
 
     BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
@@ -143,6 +146,7 @@ private fun CartoesMetricas(
             listOf(
                 MetricaCardData("Pedidos", valorPedidos, Res.drawable.icon_pedido),
                 MetricaCardData("Produtos", valorProdutos, Res.drawable.icon_produto),
+                MetricaCardData("Espécies", valorEspecies, Res.drawable.icon_especie),
                 MetricaCardData("Clientes", valorClientes, Res.drawable.icon_cliente),
                 MetricaCardData(
                     "Funcionários",
@@ -211,8 +215,9 @@ private fun MetricaCard(
                     Text(
                         text = item.titulo,
                         color = TextPrimary,
-                        style = AppTypography().bodySmall,
+                        style = AppTypography().bodyMedium,
                         maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
                     )
                 }
             }

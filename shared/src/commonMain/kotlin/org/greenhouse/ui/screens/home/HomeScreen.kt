@@ -183,7 +183,10 @@ fun HomeScreen(
 
                 LazyVerticalGrid(
                     columns = GridCells.Fixed(columnCount),
-                    modifier = Modifier.fillMaxWidth().height((rowCount * 100 + (rowCount - 1) * 16).dp),
+                    modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .height((rowCount * 84 + (rowCount - 1) * 16 + 8).dp),
                     userScrollEnabled = false,
                     horizontalArrangement = Arrangement.spacedBy(16.dp),
                     verticalArrangement = Arrangement.spacedBy(16.dp),
@@ -227,7 +230,7 @@ fun HomeScreen(
             BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
                 val mobileLayout = maxWidth < 600.dp
                 Column {
-                    Spacer(Modifier.height(if (mobileLayout) 12.dp else 28.dp))
+                    Spacer(Modifier.height(if (mobileLayout) 8.dp else 28.dp))
                     HomeMetricasBanner(
                         estado = metricas,
                         onTentarNovamente = { onAtualizarMetricas(profile) },

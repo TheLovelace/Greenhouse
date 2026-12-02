@@ -15,6 +15,7 @@ class HomeMetricasRepositorioRemoto(
         coroutineScope {
             val pedidos = async { contar("$API_URL/pedido") }
             val produtos = async { contar("$API_URL/produto") }
+            val especies = async { contar("$API_URL/especies") }
             val clientes = async { contar("$API_URL/cliente") }
             val funcionarios = async {
                 if (incluirFuncionarios) contar("$API_URL/funcionario") else null
@@ -23,6 +24,7 @@ class HomeMetricasRepositorioRemoto(
             HomeMetricas(
                 quantidadePedidos = pedidos.await(),
                 quantidadeProdutos = produtos.await(),
+                quantidadeEspecies = especies.await(),
                 quantidadeClientes = clientes.await(),
                 quantidadeFuncionarios = funcionarios.await(),
             )
