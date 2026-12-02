@@ -19,7 +19,7 @@
   <b>Integrantes e Responsabilidades</b>
 </h2>
 
-Abaixo, estão listadas as integrantes da equipe e suas respectivas responsabilidades:
+Abaixo, estão listadas  as integrantes da equipe e suas respectivas responsabilidades:
 
 | ✿ | Integrante | RA | Bloco | Entidades/CRUDs sob responsabilidade | GitHub |
 |---|---|---|---|---|---|
