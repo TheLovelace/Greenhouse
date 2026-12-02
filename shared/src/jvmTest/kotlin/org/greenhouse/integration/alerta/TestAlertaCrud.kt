@@ -160,4 +160,18 @@ class TestAlertaCrud {
             fixture.limpar()
         }
     }
+
+    @Test
+    fun `deve excluir regra existente e falhar ao consulta-la depois`() {
+        val fixture = AlertaFixture()
+        try {
+            val criada = fixture.novaRegra(fixture.novoDispositivo(), fixture.novaEspecie())
+
+            fixture.service.remover(criada.id)
+
+            assertFailsWith<NotFoundException> { fixture.service.buscarPorId(criada.id) }
+        } finally {
+            fixture.limpar()
+        }
+    }
 }

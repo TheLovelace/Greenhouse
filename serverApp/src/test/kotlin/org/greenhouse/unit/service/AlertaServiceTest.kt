@@ -576,6 +576,22 @@ class AlertaServiceTest {
         assertFalse(resultado.ativo, "a regra ativa fica inativa mesmo com o dispositivo inativo")
     }
 
+    @Test
+    fun `deve remover regra existente`() {
+        val cadastrada = regraCadastrada(alerta())
+
+        service.remover(idDaRegra)
+
+        verify(repository).delete(cadastrada)
+    }
+
+    @Test
+    fun `nao deve remover regra com id invalido`() {
+        assertThrows(BadRequestException::class.java) { service.remover(0) }
+
+        verify(repository, never()).delete(any(Alerta::class.java))
+    }
+
     // RN05: Somente dispositivos IoT cadastrados e autorizados (ativos) podem enviar dados e ser
     // monitorados.
     // RN06: Somente espécies cadastradas e ativas podem ser monitoradas.

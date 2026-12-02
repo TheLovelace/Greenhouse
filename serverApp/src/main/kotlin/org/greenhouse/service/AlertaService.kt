@@ -90,6 +90,11 @@ class AlertaService(
         return mapper.toResponseDto(repository.save(alerta))
     }
 
+    @Transactional
+    fun remover(id: Long) {
+        repository.delete(buscarEntidade(id))
+    }
+
     // Espelha as CHECK constraints da tabela para devolver 400 em vez de erro de banco.
     private fun validar(dto: AlertaRequestDTO) {
         if (!dto.monitorarTemperatura && !dto.monitorarUmidadeAr && !dto.monitorarUmidadeSolo) {
