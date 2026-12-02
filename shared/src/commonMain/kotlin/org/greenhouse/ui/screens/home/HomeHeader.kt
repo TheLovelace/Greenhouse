@@ -33,11 +33,13 @@ import greenhouse.shared.generated.resources.Res
 import greenhouse.shared.generated.resources.icon_ajuda
 import greenhouse.shared.generated.resources.icon_avatar
 import greenhouse.shared.generated.resources.icon_logout
+import greenhouse.shared.generated.resources.icon_notificacao
 import org.greenhouse.ui.theme.AppTypography
 import org.greenhouse.ui.theme.GreenPrimary
 import org.greenhouse.ui.theme.RedPrimary
 import org.greenhouse.ui.theme.Surface
 import org.greenhouse.ui.theme.TextPrimary
+import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.painterResource
 
 @Composable
@@ -59,6 +61,7 @@ fun HomeHeader(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     HelpButton(onHelp)
+                    NotificationButton()
                     Spacer(Modifier.width(12.dp))
                     LogoutButton(typography, onLogout)
                 }
@@ -71,6 +74,7 @@ fun HomeHeader(
             ) {
                 ProfileSummary(login, profile, Modifier.weight(1f))
                 HelpButton(onHelp)
+                NotificationButton()
                 LogoutButton(typography, onLogout)
             }
         }
@@ -121,8 +125,30 @@ private fun ProfileSummary(
 
 @Composable
 private fun HelpButton(onHelp: () -> Unit) {
-    Button(
+    HeaderIconButton(
+        icon = Res.drawable.icon_ajuda,
+        contentDescription = "Ajuda",
         onClick = onHelp,
+    )
+}
+
+@Composable
+private fun NotificationButton() {
+    HeaderIconButton(
+        icon = Res.drawable.icon_notificacao,
+        contentDescription = "Notificações (em breve)",
+        onClick = {},
+    )
+}
+
+@Composable
+private fun HeaderIconButton(
+    icon: DrawableResource,
+    contentDescription: String,
+    onClick: () -> Unit,
+) {
+    Button(
+        onClick = onClick,
         modifier = Modifier.size(48.dp),
         shape = RoundedCornerShape(14.dp),
         border = BorderStroke(1.dp, GreenPrimary),
@@ -130,8 +156,8 @@ private fun HelpButton(onHelp: () -> Unit) {
         contentPadding = PaddingValues(10.dp),
     ) {
         Image(
-            painter = painterResource(Res.drawable.icon_ajuda),
-            contentDescription = "Ajuda",
+            painter = painterResource(icon),
+            contentDescription = contentDescription,
             modifier = Modifier.size(26.dp),
         )
     }

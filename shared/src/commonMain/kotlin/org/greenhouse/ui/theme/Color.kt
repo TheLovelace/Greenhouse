@@ -5,6 +5,7 @@ import androidx.compose.ui.graphics.Color
 val GreenPrimary = Color(0xFF2D4F2B)
 val GreenSecondary = Color(0xFF688F66)
 val Background = Color(0xFFFFFAE0)
+val BackgroundBannerHome = Color(0xFFBED0A6)
 val Surface = Color(0xFFFFF1CA)
 val TextPrimary = Color(0xFF2D4F2B)
 val TextSecondary = Color(0xFFFFFAE0)

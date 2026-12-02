@@ -28,6 +28,7 @@ import org.greenhouse.app.repository.CompraFornecedorRepositorioRemoto
 import org.greenhouse.app.repository.DescontoRepositorioRemoto
 import org.greenhouse.app.repository.EstoqueRepositorioRemoto
 import org.greenhouse.app.repository.FormaPagamentoRepositorioRemoto
+import org.greenhouse.app.repository.HomeMetricasRepositorioRemoto
 import org.greenhouse.app.repository.FornecedorRepositorioRemoto
 import org.greenhouse.app.repository.FuncionarioRepositorioRemoto
 import org.greenhouse.app.repository.ProdutoRepositorioRemoto
@@ -39,6 +40,7 @@ import org.greenhouse.app.viewmodel.CompraFornecedorViewModel
 import org.greenhouse.app.viewmodel.DescontoViewModel
 import org.greenhouse.app.viewmodel.EstoqueViewModel
 import org.greenhouse.app.viewmodel.FormaPagamentoViewModel
+import org.greenhouse.app.viewmodel.HomeMetricasViewModel
 import org.greenhouse.app.viewmodel.FornecedorViewModel
 import org.greenhouse.app.viewmodel.FuncionarioViewModel
 import org.greenhouse.app.viewmodel.PrincipalViewModel
@@ -82,6 +84,7 @@ fun App(
     val httpClient = remember { createHttpClient() }
     val authRepositorio = remember { AuthRepositorioRemoto(httpClient) }
     val authViewModel = viewModel { AuthViewModel(authRepositorio) }
+    val homeMetricasViewModel = viewModel { HomeMetricasViewModel(HomeMetricasRepositorioRemoto(httpClient)) }
     val authSession by AuthSessionManager.session.collectAsState()
     val authMessage by AuthSessionManager.message.collectAsState()
     val coroutineScope = rememberCoroutineScope()
@@ -273,6 +276,8 @@ fun App(
                         login = authSession?.login.orEmpty(),
                         profile = authSession?.profile.orEmpty(),
                         onHelp = { isHelpVisible = true },
+                        metricas = homeMetricasViewModel.estado,
+                        onAtualizarMetricas = { perfil -> homeMetricasViewModel.carregar(perfil) },
                         onLogout = {
                             isHelpVisible = false
                             coroutineScope.launch {
