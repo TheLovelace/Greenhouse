@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FloatingActionButton
@@ -28,6 +29,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -66,6 +68,7 @@ fun EspecieLista(
     onBack: () -> Unit,
     onCreate: () -> Unit,
     onEdit: (EspecieItem) -> Unit,
+    onToggleStatus: (EspecieItem) -> Unit,
     onDelete: (EspecieItem) -> Unit,
     padding: PaddingValues = PaddingValues(),
     embedded: Boolean = false,
@@ -75,6 +78,7 @@ fun EspecieLista(
     var filtro by remember { mutableStateOf(FiltroEspecie.TODAS) }
     var filtroExpandido by remember { mutableStateOf(false) }
     var especieParaExcluir by remember { mutableStateOf<EspecieItem?>(null) }
+    var especieParaAlterarStatus by remember { mutableStateOf<EspecieItem?>(null) }
 
     val especiesFiltradas =
         especies.filter { especie ->
@@ -200,6 +204,7 @@ fun EspecieLista(
                         CardEspecie(
                             especie = especie,
                             onEdit = { onEdit(especie) },
+                            onToggleStatus = { especieParaAlterarStatus = especie },
                             onDelete = { especieParaExcluir = especie },
                         )
                     }
@@ -244,6 +249,33 @@ fun EspecieLista(
             onConfirm = {
                 onDelete(especie)
                 especieParaExcluir = null
+            },
+        )
+    }
+
+    especieParaAlterarStatus?.let { especie ->
+        AlertDialog(
+            onDismissRequest = { especieParaAlterarStatus = null },
+            title = { Text("Confirmar alteração") },
+            text = {
+                Text(
+                    if (especie.ativo) {
+                        "Deseja realmente inativar esta espécie?"
+                    } else {
+                        "Deseja realmente ativar esta espécie?"
+                    },
+                )
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        onToggleStatus(especie)
+                        especieParaAlterarStatus = null
+                    },
+                ) { Text("Confirmar") }
+            },
+            dismissButton = {
+                TextButton(onClick = { especieParaAlterarStatus = null }) { Text("Cancelar") }
             },
         )
     }

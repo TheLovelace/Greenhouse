@@ -6,8 +6,8 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -525,13 +525,19 @@ private fun EspeciesScreen(
     LaunchedEffect(Unit) { viewModel.carregar() }
     NavDisplay(
         backStack = viewModel.backStack,
-        entryProvider = entryProvider<NavKey> {
+        entryProvider =
+            entryProvider<NavKey> {
             entry<EspecieRotas.listagem> {
                 EspecieLista(
                     especies = especies,
                     onBack = viewModel::irParaListagem,
                     onCreate = viewModel::novo,
                     onEdit = viewModel::editar,
+                    onToggleStatus = { especie ->
+                        viewModel.alternarStatus(especie) { mensagem ->
+                            onShowToast(mensagem, if (especie.ativo) ToastNotificationType.DESTRUCTIVE else ToastNotificationType.SUCCESS)
+                        }
+                    },
                     onDelete = { especie -> viewModel.excluir(especie) { onShowToast(it, ToastNotificationType.DESTRUCTIVE) } },
                     padding = padding,
                     embedded = true,
@@ -573,7 +579,7 @@ private fun AlertasScreen(
                                 onShowToast(mensagem, ToastNotificationType.SUCCESS)
                             }
                         },
-                         onToggleStatus = { alerta ->
+                        onToggleStatus = { alerta ->
                             viewModel.alternarStatus(alerta) { mensagem ->
                                 onShowToast(
                                     mensagem,
@@ -594,7 +600,7 @@ private fun AlertasScreen(
                         embedded = true,
                     )
                 }
-             },
+                },
     )
 }
 

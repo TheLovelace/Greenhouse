@@ -43,6 +43,7 @@ import org.jetbrains.compose.resources.painterResource
 fun CardEspecie(
     especie: EspecieItem,
     onEdit: () -> Unit,
+    onToggleStatus: () -> Unit,
     onDelete: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -145,6 +146,21 @@ fun CardEspecie(
                         "Editar",
                         modifier = Modifier.padding(start = 6.dp),
                         color = GreenPrimary,
+                        style = typography.labelLarge,
+                    )
+                }
+                Button(
+                    onClick = onToggleStatus,
+                    shape = RoundedCornerShape(14.dp),
+                    colors =
+                        ButtonDefaults.buttonColors(
+                            containerColor = if (especie.ativo) RedPrimary else GreenPrimary,
+                            contentColor = White,
+                        ),
+                ) {
+                    Text(
+                        text = if (especie.ativo) "Inativar" else "Ativar",
+                        color = White,
                         style = typography.labelLarge,
                     )
                 }

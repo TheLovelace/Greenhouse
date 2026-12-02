@@ -35,6 +35,7 @@ import org.greenhouse.ui.theme.GreenPrimary
 import org.greenhouse.ui.theme.GreenSecondary
 import org.greenhouse.ui.theme.RedPrimary
 import org.greenhouse.ui.theme.TextPrimary
+import org.greenhouse.ui.theme.TextSecondary
 import org.greenhouse.ui.theme.White
 import org.jetbrains.compose.resources.painterResource
 
@@ -159,10 +160,10 @@ fun CardAlerta(
                         style = typography.labelLarge,
                     )
                 }
-                OutlinedButton(
+                Button(
                     onClick = onRemove,
                     shape = RoundedCornerShape(14.dp),
-                    border = BorderStroke(1.dp, RedPrimary),
+                    colors = ButtonDefaults.buttonColors(containerColor = RedPrimary, contentColor = White),
                 ) {
                     Image(
                         painter = painterResource(Res.drawable.icon_excluir_light),
@@ -172,7 +173,7 @@ fun CardAlerta(
                     Text(
                         "Excluir",
                         modifier = Modifier.padding(start = 6.dp),
-                        color = RedPrimary,
+                        color = TextSecondary,
                         style = typography.labelLarge,
                     )
                 }
