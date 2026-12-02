@@ -8,9 +8,18 @@ import kotlin.test.assertTrue
 
 class ClienteCadastroValidatorTest {
     @Test
-    fun `formatador de CPF mantem apenas digitos e limita a 11`() {
-        assertEquals("12345678901", formatarCpf("123.456.789-01"))
-        assertEquals("12345678901", formatarCpf("123456789012345"))
+    fun `formatador de CPF aplica mascara e limita a 11 digitos`() {
+        assertEquals("123.456.789-01", formatarCpf("123.456.789-01"))
+        assertEquals("123.456.789-01", formatarCpf("123456789012345"))
+        assertEquals("529.98", formatarCpf("52998"))
+    }
+
+    @Test
+    fun `formatador de telefone aplica mascara com DDD`() {
+        assertEquals("(11) 98765-4321", formatarTelefone("11987654321"))
+        assertEquals("(11) 8765-4321", formatarTelefone("1187654321"))
+        assertEquals("(11) 9", formatarTelefone("119"))
+        assertEquals("", formatarTelefone("abc"))
     }
 
     @Test
@@ -18,9 +27,9 @@ class ClienteCadastroValidatorTest {
         val data =
             ClienteCadastroForm(
                 nome = "  Maria Silva  ",
-                telefone = "  (11) 98765-4321  ",
+                telefone = "11987654321",
                 whatsapp = true,
-                cpf = "",
+                cpf = "52998224725",
                 email = "",
                 ativo = true,
             ).toClienteCadastroDataOrNull()
@@ -28,7 +37,7 @@ class ClienteCadastroValidatorTest {
         assertEquals("Maria Silva", data?.nome)
         assertEquals("(11) 98765-4321", data?.telefone)
         assertEquals(true, data?.whatsapp)
-        assertNull(data?.cpf)
+        assertEquals("52998224725", data?.cpf)
         assertNull(data?.email)
         assertEquals(true, data?.ativo)
     }
@@ -63,7 +72,7 @@ class ClienteCadastroValidatorTest {
             validarClienteCadastro(
                 ClienteCadastroForm(
                     nome = "Maria",
-                    telefone = "(11) 98765-4321",
+                    telefone = "11987654321",
                     cpf = "12345678901",
                     email = "maria@exemplo.com",
                 ),
@@ -72,9 +81,15 @@ class ClienteCadastroValidatorTest {
 
         val cpfInvalido =
             validarClienteCadastro(
-                ClienteCadastroForm(nome = "Maria", telefone = "123", cpf = "1234567890"),
+                ClienteCadastroForm(nome = "Maria", telefone = "11987654321", cpf = "1234567890"),
             )
         assertTrue(cpfInvalido.containsKey("cpf"))
+
+        val telefoneInvalido =
+            validarClienteCadastro(
+                ClienteCadastroForm(nome = "Maria", telefone = "98765"),
+            )
+        assertTrue(telefoneInvalido.containsKey("telefone"))
 
         val emailInvalido =
             validarClienteCadastro(

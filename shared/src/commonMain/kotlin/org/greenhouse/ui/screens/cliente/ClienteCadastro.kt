@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -31,23 +32,20 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import greenhouse.shared.generated.resources.Res
-import greenhouse.shared.generated.resources.icon_confirmar
 import greenhouse.shared.generated.resources.icon_voltar
-import org.greenhouse.ui.screens.cliente.model.ClienteCadastroData
+import org.greenhouse.app.viewmodel.ClienteViewModel
 import org.greenhouse.ui.screens.cliente.model.ClienteCadastroForm
+import org.greenhouse.ui.components.MascaraVisualTransformation
 import org.greenhouse.ui.screens.cliente.validation.formatarCpf
-import org.greenhouse.ui.screens.cliente.validation.toClienteCadastroDataOrNull
-import org.greenhouse.ui.screens.cliente.validation.validarClienteCadastro
+import org.greenhouse.ui.screens.cliente.validation.formatarDataBrasileira
+import org.greenhouse.ui.screens.cliente.validation.formatarTelefone
 import org.greenhouse.ui.theme.AppTypography
 import org.greenhouse.ui.theme.Background
 import org.greenhouse.ui.theme.Gray
@@ -61,52 +59,54 @@ import org.jetbrains.compose.resources.painterResource
 
 @Composable
 fun ClienteCadastro(
+    viewModel: ClienteViewModel,
     onBack: () -> Unit,
-    onSave: (ClienteCadastroData) -> Unit,
+    onSuccess: (String) -> Unit,
+    title: String = "Cadastrar Cliente",
+    padding: PaddingValues = PaddingValues(),
+    embedded: Boolean = false,
 ) {
     val typography = AppTypography()
-    var form by remember { mutableStateOf(ClienteCadastroForm()) }
-    var errors by remember { mutableStateOf(emptyMap<String, String>()) }
-    var showSuccessMessage by remember { mutableStateOf(false) }
+    val form = viewModel.formulario()
+    val errors = viewModel.erros.value
 
     fun updateForm(updatedForm: ClienteCadastroForm) {
-        form = updatedForm
-        showSuccessMessage = false
-        if (errors.isNotEmpty()) {
-            errors = validarClienteCadastro(updatedForm)
-        }
+        viewModel.atualizarFormulario(updatedForm)
     }
 
     Column(
         modifier =
             Modifier
                 .fillMaxSize()
+                .padding(padding)
                 .background(Background)
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = 24.dp, vertical = 20.dp),
     ) {
-        Box(
-            modifier = Modifier.fillMaxWidth().height(52.dp),
-            contentAlignment = Alignment.Center,
-        ) {
-            Text(
-                text = "Clientes",
-                color = TextPrimary,
-                style = typography.titleMedium,
-            )
-            IconButton(
-                onClick = onBack,
-                modifier = Modifier.align(Alignment.CenterStart).size(48.dp),
+        if (!embedded) {
+            Box(
+                modifier = Modifier.fillMaxWidth().height(52.dp),
+                contentAlignment = Alignment.Center,
             ) {
-                Image(
-                    painter = painterResource(Res.drawable.icon_voltar),
-                    contentDescription = "Voltar",
-                    modifier = Modifier.size(32.dp),
+                Text(
+                    text = "Clientes",
+                    color = TextPrimary,
+                    style = typography.titleMedium,
                 )
+                IconButton(
+                    onClick = onBack,
+                    modifier = Modifier.align(Alignment.CenterStart).size(48.dp),
+                ) {
+                    Image(
+                        painter = painterResource(Res.drawable.icon_voltar),
+                        contentDescription = "Voltar",
+                        modifier = Modifier.size(32.dp),
+                    )
+                }
             }
-        }
 
-        Spacer(Modifier.height(24.dp))
+            Spacer(Modifier.height(24.dp))
+        }
 
         Column(
             modifier =
@@ -117,7 +117,7 @@ fun ClienteCadastro(
                     .padding(horizontal = 16.dp),
         ) {
             Text(
-                text = "Cadastrar Cliente",
+                text = title,
                 color = TextPrimary,
                 style = typography.headlineLarge,
             )
@@ -140,10 +140,11 @@ fun ClienteCadastro(
                 label = "Telefone",
                 required = true,
                 value = form.telefone,
-                onValueChange = { updateForm(form.copy(telefone = it)) },
+                onValueChange = { updateForm(form.copy(telefone = it.filter(Char::isDigit).take(11))) },
                 placeholder = "Ex.: (11) 98765-4321",
                 error = errors["telefone"],
                 keyboardType = KeyboardType.Phone,
+                visualTransformation = MascaraVisualTransformation(::formatarTelefone),
             )
 
             Spacer(Modifier.height(16.dp))
@@ -152,11 +153,12 @@ fun ClienteCadastro(
                 label = "CPF",
                 value = form.cpf,
                 onValueChange = { value ->
-                    updateForm(form.copy(cpf = formatarCpf(value)))
+                    updateForm(form.copy(cpf = value.filter(Char::isDigit).take(11)))
                 },
-                placeholder = "CPF (opcional)",
+                placeholder = "000.000.000-00 (opcional)",
                 error = errors["cpf"],
                 keyboardType = KeyboardType.Number,
+                visualTransformation = MascaraVisualTransformation(::formatarCpf),
             )
 
             Spacer(Modifier.height(16.dp))
@@ -168,6 +170,20 @@ fun ClienteCadastro(
                 placeholder = "E-mail (opcional)",
                 error = errors["email"],
                 keyboardType = KeyboardType.Email,
+            )
+
+            Spacer(Modifier.height(16.dp))
+
+            ClienteTextField(
+                label = "Data de nascimento",
+                value = form.dataNascimento,
+                onValueChange = { value ->
+                    updateForm(form.copy(dataNascimento = value.filter(Char::isDigit).take(8)))
+                },
+                placeholder = "DD/MM/AAAA (opcional)",
+                error = errors["dataNascimento"],
+                keyboardType = KeyboardType.Number,
+                visualTransformation = MascaraVisualTransformation(::formatarDataBrasileira),
             )
 
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -196,23 +212,12 @@ fun ClienteCadastro(
                         SaveButton(
                             modifier = Modifier.width(160.dp),
                             typography = typography,
-                            onClick = {
-                                saveForm(
-                                    form = form,
-                                    onSave = onSave,
-                                    onValidationErrors = { errors = it },
-                                    onSaved = { showSuccessMessage = true },
-                                )
-                            },
+                            onClick = { viewModel.gravar(onSuccess) },
                         )
                         ClearButton(
                             modifier = Modifier.width(160.dp),
                             typography = typography,
-                            onClick = {
-                                form = ClienteCadastroForm()
-                                errors = emptyMap()
-                                showSuccessMessage = false
-                            },
+                            onClick = viewModel::limparCampos,
                         )
                     }
                 } else {
@@ -220,53 +225,17 @@ fun ClienteCadastro(
                         SaveButton(
                             modifier = Modifier.width(160.dp),
                             typography = typography,
-                            onClick = {
-                                saveForm(
-                                    form = form,
-                                    onSave = onSave,
-                                    onValidationErrors = { errors = it },
-                                    onSaved = { showSuccessMessage = true },
-                                )
-                            },
+                            onClick = { viewModel.gravar(onSuccess) },
                         )
                         ClearButton(
                             modifier = Modifier.width(160.dp),
                             typography = typography,
-                            onClick = {
-                                form = ClienteCadastroForm()
-                                errors = emptyMap()
-                                showSuccessMessage = false
-                            },
+                            onClick = viewModel::limparCampos,
                         )
                     }
                 }
             }
-
-            if (showSuccessMessage) {
-                Spacer(Modifier.height(16.dp))
-                CadastroSuccessMessage("Cliente cadastrado com sucesso!")
-            }
         }
-    }
-}
-
-@Composable
-private fun CadastroSuccessMessage(message: String) {
-    Row(
-        modifier =
-            Modifier
-                .fillMaxWidth()
-                .background(GreenSecondary.copy(alpha = 0.16f), RoundedCornerShape(12.dp))
-                .padding(12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        Image(
-            painter = painterResource(Res.drawable.icon_confirmar),
-            contentDescription = null,
-            modifier = Modifier.size(20.dp),
-        )
-        Text(text = message, color = GreenPrimary, style = AppTypography().bodyMedium)
     }
 }
 
@@ -281,6 +250,7 @@ private fun ClienteTextField(
     modifier: Modifier = Modifier,
     required: Boolean = false,
     minLines: Int = 1,
+    visualTransformation: VisualTransformation = VisualTransformation.None,
 ) {
     val typography = AppTypography()
     Column(modifier = modifier) {
@@ -297,6 +267,7 @@ private fun ClienteTextField(
             shape = RoundedCornerShape(12.dp),
             minLines = minLines,
             keyboardOptions = KeyboardOptions(keyboardType = keyboardType),
+            visualTransformation = visualTransformation,
             colors =
                 androidx.compose.material3.OutlinedTextFieldDefaults.colors(
                     focusedTextColor = TextPrimary,
@@ -375,21 +346,5 @@ private fun ClearButton(
         colors = ButtonDefaults.outlinedButtonColors(contentColor = TextPrimary),
     ) {
         Text("Limpar campos", style = typography.bodyMedium)
-    }
-}
-
-private fun saveForm(
-    form: ClienteCadastroForm,
-    onSave: (ClienteCadastroData) -> Unit,
-    onValidationErrors: (Map<String, String>) -> Unit,
-    onSaved: () -> Unit,
-) {
-    val validationErrors = validarClienteCadastro(form)
-    onValidationErrors(validationErrors)
-    if (validationErrors.isEmpty()) {
-        form.toClienteCadastroDataOrNull()?.let { data ->
-            onSave(data)
-            onSaved()
-        }
     }
 }

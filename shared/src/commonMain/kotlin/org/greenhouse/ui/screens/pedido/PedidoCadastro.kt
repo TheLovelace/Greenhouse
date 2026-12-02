@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -36,6 +37,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -44,20 +46,20 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import greenhouse.shared.generated.resources.Res
 import greenhouse.shared.generated.resources.icon_adicionar
-import greenhouse.shared.generated.resources.icon_confirmar
 import greenhouse.shared.generated.resources.icon_excluir
 import greenhouse.shared.generated.resources.icon_voltar
+import org.greenhouse.app.viewmodel.PedidoViewModel
 import org.greenhouse.ui.screens.pedido.model.ModalidadePedidoCadastro
-import org.greenhouse.ui.screens.pedido.model.PedidoCadastroData
+import org.greenhouse.ui.screens.pedido.model.OpcaoSelecao
 import org.greenhouse.ui.screens.pedido.model.PedidoCadastroForm
 import org.greenhouse.ui.screens.pedido.model.PedidoItemForm
+import org.greenhouse.ui.components.MascaraVisualTransformation
 import org.greenhouse.ui.screens.pedido.validation.formatarDataBrasileira
 import org.greenhouse.ui.screens.pedido.validation.formatarDigitos
-import org.greenhouse.ui.screens.pedido.validation.toPedidoCadastroDataOrNull
-import org.greenhouse.ui.screens.pedido.validation.validarPedidoCadastro
 import org.greenhouse.ui.theme.AppTypography
 import org.greenhouse.ui.theme.Background
 import org.greenhouse.ui.theme.Gray
@@ -71,20 +73,24 @@ import org.jetbrains.compose.resources.painterResource
 
 @Composable
 fun PedidoCadastro(
+    viewModel: PedidoViewModel,
     onBack: () -> Unit,
-    onSave: (PedidoCadastroData) -> Unit,
+    onSuccess: (String) -> Unit,
+    title: String = "Cadastrar Pedido",
+    padding: PaddingValues = PaddingValues(),
+    embedded: Boolean = false,
 ) {
     val typography = AppTypography()
-    var form by remember { mutableStateOf(PedidoCadastroForm()) }
-    var errors by remember { mutableStateOf(emptyMap<String, String>()) }
-    var showSuccessMessage by remember { mutableStateOf(false) }
+    val form = viewModel.formulario()
+    val errors = viewModel.erros.value
+    val clientes by viewModel.clientes.collectAsState()
+    val funcionarios by viewModel.funcionarios.collectAsState()
+    val descontos by viewModel.descontos.collectAsState()
+    val formasPagamento by viewModel.formasPagamento.collectAsState()
+    val produtos by viewModel.produtos.collectAsState()
 
     fun updateForm(updatedForm: PedidoCadastroForm) {
-        form = updatedForm
-        showSuccessMessage = false
-        if (errors.isNotEmpty()) {
-            errors = validarPedidoCadastro(updatedForm)
-        }
+        viewModel.atualizarFormulario(updatedForm)
     }
 
     fun updateItem(
@@ -100,32 +106,35 @@ fun PedidoCadastro(
         modifier =
             Modifier
                 .fillMaxSize()
+                .padding(padding)
                 .background(Background)
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = 24.dp, vertical = 20.dp),
     ) {
-        Box(
-            modifier = Modifier.fillMaxWidth().height(52.dp),
-            contentAlignment = Alignment.Center,
-        ) {
-            Text(
-                text = "Pedidos",
-                color = TextPrimary,
-                style = typography.titleMedium,
-            )
-            IconButton(
-                onClick = onBack,
-                modifier = Modifier.align(Alignment.CenterStart).size(48.dp),
+        if (!embedded) {
+            Box(
+                modifier = Modifier.fillMaxWidth().height(52.dp),
+                contentAlignment = Alignment.Center,
             ) {
-                Image(
-                    painter = painterResource(Res.drawable.icon_voltar),
-                    contentDescription = "Voltar",
-                    modifier = Modifier.size(32.dp),
+                Text(
+                    text = "Pedidos",
+                    color = TextPrimary,
+                    style = typography.titleMedium,
                 )
+                IconButton(
+                    onClick = onBack,
+                    modifier = Modifier.align(Alignment.CenterStart).size(48.dp),
+                ) {
+                    Image(
+                        painter = painterResource(Res.drawable.icon_voltar),
+                        contentDescription = "Voltar",
+                        modifier = Modifier.size(32.dp),
+                    )
+                }
             }
-        }
 
-        Spacer(Modifier.height(24.dp))
+            Spacer(Modifier.height(24.dp))
+        }
 
         Column(
             modifier =
@@ -136,7 +145,7 @@ fun PedidoCadastro(
                     .padding(horizontal = 16.dp),
         ) {
             Text(
-                text = "Cadastrar Pedido",
+                text = title,
                 color = TextPrimary,
                 style = typography.headlineLarge,
             )
@@ -146,53 +155,45 @@ fun PedidoCadastro(
             BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
                 if (maxWidth < 600.dp) {
                     Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                        PedidoTextField(
-                            label = "ID do funcionário",
+                        SelecaoField(
+                            label = "Funcionário",
                             required = true,
-                            value = form.funcionarioId,
-                            onValueChange = { value ->
-                                updateForm(form.copy(funcionarioId = formatarDigitos(value)))
-                            },
-                            placeholder = "Informe o ID do funcionário",
+                            opcoes = funcionarios,
+                            selecionadoId = form.funcionarioId,
+                            onSelecionar = { updateForm(form.copy(funcionarioId = it)) },
+                            placeholder = "Selecione o funcionário",
                             error = errors["funcionarioId"],
-                            keyboardType = KeyboardType.Number,
                         )
-                        PedidoTextField(
-                            label = "ID da forma de pagamento",
+                        SelecaoField(
+                            label = "Forma de pagamento",
                             required = true,
-                            value = form.formaPagamentoId,
-                            onValueChange = { value ->
-                                updateForm(form.copy(formaPagamentoId = formatarDigitos(value)))
-                            },
-                            placeholder = "Informe o ID da forma de pagamento",
+                            opcoes = formasPagamento,
+                            selecionadoId = form.formaPagamentoId,
+                            onSelecionar = { updateForm(form.copy(formaPagamentoId = it)) },
+                            placeholder = "Selecione a forma de pagamento",
                             error = errors["formaPagamentoId"],
-                            keyboardType = KeyboardType.Number,
                         )
                     }
                 } else {
                     Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                        PedidoTextField(
-                            label = "ID do funcionário",
+                        SelecaoField(
+                            label = "Funcionário",
                             required = true,
-                            value = form.funcionarioId,
-                            onValueChange = { value ->
-                                updateForm(form.copy(funcionarioId = formatarDigitos(value)))
-                            },
-                            placeholder = "Informe o ID do funcionário",
+                            opcoes = funcionarios,
+                            selecionadoId = form.funcionarioId,
+                            onSelecionar = { updateForm(form.copy(funcionarioId = it)) },
+                            placeholder = "Selecione o funcionário",
                             error = errors["funcionarioId"],
-                            keyboardType = KeyboardType.Number,
                             modifier = Modifier.weight(1f),
                         )
-                        PedidoTextField(
-                            label = "ID da forma de pagamento",
+                        SelecaoField(
+                            label = "Forma de pagamento",
                             required = true,
-                            value = form.formaPagamentoId,
-                            onValueChange = { value ->
-                                updateForm(form.copy(formaPagamentoId = formatarDigitos(value)))
-                            },
-                            placeholder = "Informe o ID da forma de pagamento",
+                            opcoes = formasPagamento,
+                            selecionadoId = form.formaPagamentoId,
+                            onSelecionar = { updateForm(form.copy(formaPagamentoId = it)) },
+                            placeholder = "Selecione a forma de pagamento",
                             error = errors["formaPagamentoId"],
-                            keyboardType = KeyboardType.Number,
                             modifier = Modifier.weight(1f),
                         )
                     }
@@ -204,49 +205,45 @@ fun PedidoCadastro(
             BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
                 if (maxWidth < 600.dp) {
                     Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                        PedidoTextField(
-                            label = "ID do cliente",
-                            value = form.clienteId,
-                            onValueChange = { value ->
-                                updateForm(form.copy(clienteId = formatarDigitos(value)))
-                            },
-                            placeholder = "ID do cliente (opcional)",
+                        SelecaoField(
+                            label = "Cliente",
+                            opcoes = clientes,
+                            selecionadoId = form.clienteId,
+                            onSelecionar = { updateForm(form.copy(clienteId = it)) },
+                            placeholder = "Cliente (opcional)",
                             error = errors["clienteId"],
-                            keyboardType = KeyboardType.Number,
+                            opcional = true,
                         )
-                        PedidoTextField(
-                            label = "ID do desconto",
-                            value = form.descontoId,
-                            onValueChange = { value ->
-                                updateForm(form.copy(descontoId = formatarDigitos(value)))
-                            },
-                            placeholder = "ID do desconto (opcional)",
+                        SelecaoField(
+                            label = "Desconto",
+                            opcoes = descontos,
+                            selecionadoId = form.descontoId,
+                            onSelecionar = { updateForm(form.copy(descontoId = it)) },
+                            placeholder = "Desconto (opcional)",
                             error = errors["descontoId"],
-                            keyboardType = KeyboardType.Number,
+                            opcional = true,
                         )
                     }
                 } else {
                     Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                        PedidoTextField(
-                            label = "ID do cliente",
-                            value = form.clienteId,
-                            onValueChange = { value ->
-                                updateForm(form.copy(clienteId = formatarDigitos(value)))
-                            },
-                            placeholder = "ID do cliente (opcional)",
+                        SelecaoField(
+                            label = "Cliente",
+                            opcoes = clientes,
+                            selecionadoId = form.clienteId,
+                            onSelecionar = { updateForm(form.copy(clienteId = it)) },
+                            placeholder = "Cliente (opcional)",
                             error = errors["clienteId"],
-                            keyboardType = KeyboardType.Number,
+                            opcional = true,
                             modifier = Modifier.weight(1f),
                         )
-                        PedidoTextField(
-                            label = "ID do desconto",
-                            value = form.descontoId,
-                            onValueChange = { value ->
-                                updateForm(form.copy(descontoId = formatarDigitos(value)))
-                            },
-                            placeholder = "ID do desconto (opcional)",
+                        SelecaoField(
+                            label = "Desconto",
+                            opcoes = descontos,
+                            selecionadoId = form.descontoId,
+                            onSelecionar = { updateForm(form.copy(descontoId = it)) },
+                            placeholder = "Desconto (opcional)",
                             error = errors["descontoId"],
-                            keyboardType = KeyboardType.Number,
+                            opcional = true,
                             modifier = Modifier.weight(1f),
                         )
                     }
@@ -259,6 +256,7 @@ fun PedidoCadastro(
                 modalidade = form.modalidade,
                 onModalidadeChange = { updateForm(form.copy(modalidade = it)) },
                 typography = typography,
+                enabled = viewModel.id.value.isEmpty(),
             )
 
             Spacer(Modifier.height(16.dp))
@@ -268,7 +266,7 @@ fun PedidoCadastro(
                 value = form.dataRetiradaPrevista,
                 error = errors["dataRetiradaPrevista"],
                 onValueChange = { value ->
-                    updateForm(form.copy(dataRetiradaPrevista = formatarDataBrasileira(value)))
+                    updateForm(form.copy(dataRetiradaPrevista = value.filter(Char::isDigit).take(8)))
                 },
             )
 
@@ -284,17 +282,15 @@ fun PedidoCadastro(
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                     verticalAlignment = Alignment.Top,
                 ) {
-                    PedidoTextField(
-                        label = "ID do produto",
-                        value = item.produtoId,
-                        onValueChange = { value ->
-                            updateItem(index, item.copy(produtoId = formatarDigitos(value)))
-                        },
-                        placeholder = "Informe o ID do produto",
-                        error = errors["itens[$index].produtoId"],
-                        keyboardType = KeyboardType.Number,
-                        modifier = Modifier.weight(1f),
-                    )
+                        SelecaoField(
+                            label = "Produto",
+                            opcoes = produtos,
+                            selecionadoId = item.produtoId,
+                            onSelecionar = { updateItem(index, item.copy(produtoId = it)) },
+                            placeholder = "Selecione o produto",
+                            error = errors["itens[$index].produtoId"],
+                            modifier = Modifier.weight(1f),
+                        )
                     PedidoTextField(
                         label = "Quantidade",
                         value = item.quantidade,
@@ -384,23 +380,12 @@ fun PedidoCadastro(
                         SaveButton(
                             modifier = Modifier.width(160.dp),
                             typography = typography,
-                            onClick = {
-                                saveForm(
-                                    form = form,
-                                    onSave = onSave,
-                                    onValidationErrors = { errors = it },
-                                    onSaved = { showSuccessMessage = true },
-                                )
-                            },
+                            onClick = { viewModel.gravar(onSuccess) },
                         )
                         ClearButton(
                             modifier = Modifier.width(160.dp),
                             typography = typography,
-                            onClick = {
-                                form = PedidoCadastroForm()
-                                errors = emptyMap()
-                                showSuccessMessage = false
-                            },
+                            onClick = viewModel::limparCampos,
                         )
                     }
                 } else {
@@ -408,53 +393,17 @@ fun PedidoCadastro(
                         SaveButton(
                             modifier = Modifier.width(160.dp),
                             typography = typography,
-                            onClick = {
-                                saveForm(
-                                    form = form,
-                                    onSave = onSave,
-                                    onValidationErrors = { errors = it },
-                                    onSaved = { showSuccessMessage = true },
-                                )
-                            },
+                            onClick = { viewModel.gravar(onSuccess) },
                         )
                         ClearButton(
                             modifier = Modifier.width(160.dp),
                             typography = typography,
-                            onClick = {
-                                form = PedidoCadastroForm()
-                                errors = emptyMap()
-                                showSuccessMessage = false
-                            },
+                            onClick = viewModel::limparCampos,
                         )
                     }
                 }
             }
-
-            if (showSuccessMessage) {
-                Spacer(Modifier.height(16.dp))
-                CadastroSuccessMessage("Pedido cadastrado com sucesso!")
-            }
         }
-    }
-}
-
-@Composable
-private fun CadastroSuccessMessage(message: String) {
-    Row(
-        modifier =
-            Modifier
-                .fillMaxWidth()
-                .background(GreenSecondary.copy(alpha = 0.16f), RoundedCornerShape(12.dp))
-                .padding(12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        Image(
-            painter = painterResource(Res.drawable.icon_confirmar),
-            contentDescription = null,
-            modifier = Modifier.size(20.dp),
-        )
-        Text(text = message, color = GreenPrimary, style = AppTypography().bodyMedium)
     }
 }
 
@@ -469,6 +418,7 @@ private fun PedidoTextField(
     modifier: Modifier = Modifier,
     required: Boolean = false,
     minLines: Int = 1,
+    visualTransformation: VisualTransformation = VisualTransformation.None,
 ) {
     val typography = AppTypography()
     Column(modifier = modifier) {
@@ -485,6 +435,7 @@ private fun PedidoTextField(
             shape = RoundedCornerShape(12.dp),
             minLines = minLines,
             keyboardOptions = KeyboardOptions(keyboardType = keyboardType),
+            visualTransformation = visualTransformation,
             colors =
                 androidx.compose.material3.OutlinedTextFieldDefaults.colors(
                     focusedTextColor = TextPrimary,
@@ -519,7 +470,83 @@ private fun DateInputField(
         error = error,
         keyboardType = KeyboardType.Number,
         modifier = modifier,
+        visualTransformation = MascaraVisualTransformation(::formatarDataBrasileira),
     )
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun SelecaoField(
+    label: String,
+    opcoes: List<OpcaoSelecao>,
+    selecionadoId: String,
+    onSelecionar: (String) -> Unit,
+    placeholder: String,
+    error: String?,
+    modifier: Modifier = Modifier,
+    required: Boolean = false,
+    opcional: Boolean = false,
+) {
+    val typography = AppTypography()
+    var expanded by remember { mutableStateOf(false) }
+    val selecionado = opcoes.firstOrNull { it.id.toString() == selecionadoId }
+
+    Column(modifier = modifier) {
+        RequiredLabel(label, required = required, typography = typography)
+        Spacer(Modifier.height(6.dp))
+        ExposedDropdownMenuBox(
+            expanded = expanded,
+            onExpandedChange = { expanded = !expanded },
+        ) {
+            OutlinedTextField(
+                value = selecionado?.rotulo ?: "",
+                onValueChange = {},
+                readOnly = true,
+                modifier = Modifier.fillMaxWidth().menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable),
+                placeholder = {
+                    Text(text = placeholder, color = Gray, style = typography.bodyMedium)
+                },
+                isError = error != null,
+                trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded) },
+                shape = RoundedCornerShape(12.dp),
+                colors =
+                    androidx.compose.material3.OutlinedTextFieldDefaults.colors(
+                        focusedTextColor = TextPrimary,
+                        unfocusedTextColor = TextPrimary,
+                        focusedContainerColor = Surface,
+                        unfocusedContainerColor = Surface,
+                        focusedBorderColor = GreenSecondary,
+                        unfocusedBorderColor = GreenPrimary,
+                        errorBorderColor = RedPrimary,
+                    ),
+                textStyle = typography.bodyMedium,
+            )
+            ExposedDropdownMenu(
+                expanded = expanded,
+                onDismissRequest = { expanded = false },
+            ) {
+                if (opcional) {
+                    DropdownMenuItem(
+                        text = { Text("Nenhum", color = TextPrimary, style = typography.bodyMedium) },
+                        onClick = {
+                            onSelecionar("")
+                            expanded = false
+                        },
+                    )
+                }
+                opcoes.forEach { opcao ->
+                    DropdownMenuItem(
+                        text = { Text(opcao.rotulo, color = TextPrimary, style = typography.bodyMedium) },
+                        onClick = {
+                            onSelecionar(opcao.id.toString())
+                            expanded = false
+                        },
+                    )
+                }
+            }
+        }
+        FieldError(error)
+    }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -528,6 +555,7 @@ private fun ModalidadeField(
     modalidade: ModalidadePedidoCadastro,
     onModalidadeChange: (ModalidadePedidoCadastro) -> Unit,
     typography: androidx.compose.material3.Typography,
+    enabled: Boolean = true,
 ) {
     var expanded by remember { mutableStateOf(false) }
 
@@ -536,12 +564,13 @@ private fun ModalidadeField(
         Spacer(Modifier.height(6.dp))
         ExposedDropdownMenuBox(
             expanded = expanded,
-            onExpandedChange = { expanded = !expanded },
+            onExpandedChange = { if (enabled) expanded = !expanded },
         ) {
             OutlinedTextField(
                 value = modalidade.label(),
                 onValueChange = {},
                 readOnly = true,
+                enabled = enabled,
                 modifier = Modifier.fillMaxWidth().menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable),
                 trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded) },
                 shape = RoundedCornerShape(12.dp),
@@ -634,22 +663,6 @@ private fun ClearButton(
         colors = ButtonDefaults.outlinedButtonColors(contentColor = TextPrimary),
     ) {
         Text("Limpar campos", style = typography.bodyMedium)
-    }
-}
-
-private fun saveForm(
-    form: PedidoCadastroForm,
-    onSave: (PedidoCadastroData) -> Unit,
-    onValidationErrors: (Map<String, String>) -> Unit,
-    onSaved: () -> Unit,
-) {
-    val validationErrors = validarPedidoCadastro(form)
-    onValidationErrors(validationErrors)
-    if (validationErrors.isEmpty()) {
-        form.toPedidoCadastroDataOrNull()?.let { data ->
-            onSave(data)
-            onSaved()
-        }
     }
 }
 

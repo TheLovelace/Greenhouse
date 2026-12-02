@@ -24,6 +24,7 @@ import org.greenhouse.app.repository.AuthRepositorioRemoto
 import org.greenhouse.app.repository.AuthSessionManager
 import org.greenhouse.app.repository.AuthTokenStorage
 import org.greenhouse.app.repository.CategoriaRepositorioRemoto
+import org.greenhouse.app.repository.ClienteRepositorioRemoto
 import org.greenhouse.app.repository.CompraFornecedorRepositorioRemoto
 import org.greenhouse.app.repository.DescontoRepositorioRemoto
 import org.greenhouse.app.repository.EstoqueRepositorioRemoto
@@ -31,11 +32,13 @@ import org.greenhouse.app.repository.FormaPagamentoRepositorioRemoto
 import org.greenhouse.app.repository.HomeMetricasRepositorioRemoto
 import org.greenhouse.app.repository.FornecedorRepositorioRemoto
 import org.greenhouse.app.repository.FuncionarioRepositorioRemoto
+import org.greenhouse.app.repository.PedidoRepositorioRemoto
 import org.greenhouse.app.repository.ProdutoRepositorioRemoto
 import org.greenhouse.app.repository.createAuthTokenStorage
 import org.greenhouse.app.repository.createHttpClient
 import org.greenhouse.app.viewmodel.AuthViewModel
 import org.greenhouse.app.viewmodel.CategoriaViewModel
+import org.greenhouse.app.viewmodel.ClienteViewModel
 import org.greenhouse.app.viewmodel.CompraFornecedorViewModel
 import org.greenhouse.app.viewmodel.DescontoViewModel
 import org.greenhouse.app.viewmodel.EstoqueViewModel
@@ -43,6 +46,7 @@ import org.greenhouse.app.viewmodel.FormaPagamentoViewModel
 import org.greenhouse.app.viewmodel.HomeMetricasViewModel
 import org.greenhouse.app.viewmodel.FornecedorViewModel
 import org.greenhouse.app.viewmodel.FuncionarioViewModel
+import org.greenhouse.app.viewmodel.PedidoViewModel
 import org.greenhouse.app.viewmodel.PrincipalViewModel
 import org.greenhouse.app.viewmodel.ProdutoViewModel
 import org.greenhouse.ui.components.ToastNotification
@@ -52,8 +56,6 @@ import org.greenhouse.ui.navigation.ModulosRotas
 import org.greenhouse.ui.screens.ajuda.AjudaScreen
 import org.greenhouse.ui.screens.alerta.CadastrarAlertaIotScreen
 import org.greenhouse.ui.screens.catalogo.CatalogoScreen
-import org.greenhouse.ui.screens.cliente.ClienteCadastro
-import org.greenhouse.ui.screens.cliente.model.ClienteCadastroData
 import org.greenhouse.ui.screens.compraFornecedor.model.CompraFornecedorCadastroData
 import org.greenhouse.ui.screens.especie.CadastrarEspecieScreen
 import org.greenhouse.ui.screens.formaPagamento.model.FormaPagamentoCadastroData
@@ -65,8 +67,6 @@ import org.greenhouse.ui.screens.loading.LoadingScreen
 import org.greenhouse.ui.screens.login.FirstAccessLoginScreen
 import org.greenhouse.ui.screens.login.FirstAccessPasswordScreen
 import org.greenhouse.ui.screens.login.LoginScreen
-import org.greenhouse.ui.screens.pedido.PedidoCadastro
-import org.greenhouse.ui.screens.pedido.model.PedidoCadastroData
 import org.greenhouse.ui.screens.welcome.WelcomeScreen
 import org.greenhouse.ui.theme.GreenhouseTheme
 
@@ -74,12 +74,10 @@ import org.greenhouse.ui.theme.GreenhouseTheme
 fun App(
     authTokenStorage: AuthTokenStorage = createAuthTokenStorage(),
     onNavigate: (HomeDestination) -> Unit = {},
-    onSaveCliente: (ClienteCadastroData) -> Unit = {},
     onSaveCompraFornecedor: (CompraFornecedorCadastroData) -> Unit = {},
     onSaveFuncionario: (FuncionarioCadastroData) -> Unit = {},
     onSaveFormaPagamento: (FormaPagamentoCadastroData) -> Unit = {},
     onSaveFornecedor: (FornecedorCadastroData) -> Unit = {},
-    onSavePedido: (PedidoCadastroData) -> Unit = {},
 ) {
     val httpClient = remember { createHttpClient() }
     val authRepositorio = remember { AuthRepositorioRemoto(httpClient) }
@@ -97,6 +95,18 @@ fun App(
     val formaPagamentoViewModel = viewModel { FormaPagamentoViewModel(FormaPagamentoRepositorioRemoto(httpClient)) }
     val fornecedorViewModel = viewModel { FornecedorViewModel(FornecedorRepositorioRemoto(httpClient)) }
     val compraFornecedorViewModel = viewModel { CompraFornecedorViewModel(CompraFornecedorRepositorioRemoto(httpClient)) }
+    val clienteViewModel = viewModel { ClienteViewModel(ClienteRepositorioRemoto(httpClient)) }
+    val pedidoViewModel =
+        viewModel {
+            PedidoViewModel(
+                PedidoRepositorioRemoto(httpClient),
+                ClienteRepositorioRemoto(httpClient),
+                FuncionarioRepositorioRemoto(httpClient),
+                DescontoRepositorioRemoto(httpClient),
+                FormaPagamentoRepositorioRemoto(httpClient),
+                ProdutoRepositorioRemoto(httpClient),
+            )
+        }
 
     var entryScreen by remember { mutableStateOf(AppEntryScreen.LOADING) }
     var firstAccessLogin by remember { mutableStateOf("") }
@@ -127,15 +137,11 @@ fun App(
     var isCatalogoVisible by remember { mutableStateOf(false) }
     var isAlertaCadastroVisible by remember { mutableStateOf(false) }
     var isEspecieCadastroVisible by remember { mutableStateOf(false) }
-    var isClienteCadastroVisible by remember { mutableStateOf(false) }
-    var isPedidoCadastroVisible by remember { mutableStateOf(false) }
 
     fun closeScreens() {
         isCatalogoVisible = false
         isAlertaCadastroVisible = false
         isEspecieCadastroVisible = false
-        isClienteCadastroVisible = false
-        isPedidoCadastroVisible = false
     }
 
     fun openCatalogo(modulo: ModulosRotas) {
@@ -156,8 +162,8 @@ fun App(
             HomeDestination.COMPRAS -> openCatalogo(ModulosRotas.compras)
             HomeDestination.ALERTAS -> isAlertaCadastroVisible = true
             HomeDestination.ESPECIES -> isEspecieCadastroVisible = true
-            HomeDestination.CLIENTES -> isClienteCadastroVisible = true
-            HomeDestination.PEDIDOS -> isPedidoCadastroVisible = true
+            HomeDestination.CLIENTES -> openCatalogo(ModulosRotas.clientes)
+            HomeDestination.PEDIDOS -> openCatalogo(ModulosRotas.pedidos)
         }
     }
 
@@ -236,6 +242,8 @@ fun App(
                         fornecedorViewModel = fornecedorViewModel,
                         formaPagamentoViewModel = formaPagamentoViewModel,
                         compraFornecedorViewModel = compraFornecedorViewModel,
+                        clienteViewModel = clienteViewModel,
+                        pedidoViewModel = pedidoViewModel,
                         onShowToast = { message, type ->
                             toastNotification = ToastNotificationData(message, type)
                         },
@@ -256,18 +264,6 @@ fun App(
                     CadastrarEspecieScreen(
                         onBackClick = { isEspecieCadastroVisible = false },
                         onSalvarClick = { _ -> isEspecieCadastroVisible = false },
-                    )
-                }
-                isClienteCadastroVisible -> {
-                    ClienteCadastro(
-                        onBack = { isClienteCadastroVisible = false },
-                        onSave = onSaveCliente,
-                    )
-                }
-                isPedidoCadastroVisible -> {
-                    PedidoCadastro(
-                        onBack = { isPedidoCadastroVisible = false },
-                        onSave = onSavePedido,
                     )
                 }
                 else ->

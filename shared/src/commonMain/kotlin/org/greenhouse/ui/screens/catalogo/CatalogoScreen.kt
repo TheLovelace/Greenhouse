@@ -40,6 +40,7 @@ import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.ui.NavDisplay
 import greenhouse.shared.generated.resources.Res
 import greenhouse.shared.generated.resources.icon_categoria
+import greenhouse.shared.generated.resources.icon_cliente
 import greenhouse.shared.generated.resources.icon_desconto
 import greenhouse.shared.generated.resources.icon_estoque
 import greenhouse.shared.generated.resources.icon_compra
@@ -47,16 +48,19 @@ import greenhouse.shared.generated.resources.icon_forma_pagamento
 import greenhouse.shared.generated.resources.icon_fornecedor
 import greenhouse.shared.generated.resources.icon_funcionario
 import greenhouse.shared.generated.resources.icon_home
+import greenhouse.shared.generated.resources.icon_pedido
 import greenhouse.shared.generated.resources.icon_produto
 import greenhouse.shared.generated.resources.icon_voltar
 import kotlinx.coroutines.launch
 import org.greenhouse.app.viewmodel.CategoriaViewModel
+import org.greenhouse.app.viewmodel.ClienteViewModel
 import org.greenhouse.app.viewmodel.DescontoViewModel
 import org.greenhouse.app.viewmodel.EstoqueViewModel
 import org.greenhouse.app.viewmodel.CompraFornecedorViewModel
 import org.greenhouse.app.viewmodel.FormaPagamentoViewModel
 import org.greenhouse.app.viewmodel.FornecedorViewModel
 import org.greenhouse.app.viewmodel.FuncionarioViewModel
+import org.greenhouse.app.viewmodel.PedidoViewModel
 import org.greenhouse.app.viewmodel.PrincipalViewModel
 import org.greenhouse.app.viewmodel.ProdutoViewModel
 import org.greenhouse.ui.components.FormularioListagemBottomBar
@@ -66,9 +70,11 @@ import org.greenhouse.ui.screens.compraFornecedor.CompraFornecedorGestaoScreen
 import org.greenhouse.ui.screens.compraFornecedor.model.CompraFornecedorCadastroData
 import org.greenhouse.ui.screens.compraFornecedor.model.StatusCompraCadastro
 import org.greenhouse.ui.navigation.CategoriaRotas
+import org.greenhouse.ui.navigation.ClienteRotas
 import org.greenhouse.ui.navigation.DescontoRotas
 import org.greenhouse.ui.navigation.EstoqueRotas
 import org.greenhouse.ui.navigation.ModulosRotas
+import org.greenhouse.ui.navigation.PedidoRotas
 import org.greenhouse.ui.navigation.ProdutoRotas
 import org.greenhouse.ui.screens.formaPagamento.FormaPagamentoGestaoScreen
 import org.greenhouse.ui.screens.formaPagamento.model.FormaPagamentoCadastroData
@@ -78,10 +84,14 @@ import org.greenhouse.ui.screens.funcionario.FuncionarioGestaoScreen
 import org.greenhouse.ui.screens.funcionario.model.FuncionarioCadastroData
 import org.greenhouse.ui.screens.categoria.CategoriaFormulario
 import org.greenhouse.ui.screens.categoria.CategoriaListagem
+import org.greenhouse.ui.screens.cliente.ClienteEdicao
+import org.greenhouse.ui.screens.cliente.ClienteLista
 import org.greenhouse.ui.screens.desconto.DescontoEdicao
 import org.greenhouse.ui.screens.desconto.DescontoLista
 import org.greenhouse.ui.screens.estoque.EstoqueEdicao
 import org.greenhouse.ui.screens.estoque.EstoqueLista
+import org.greenhouse.ui.screens.pedido.PedidoEdicao
+import org.greenhouse.ui.screens.pedido.PedidoLista
 import org.greenhouse.ui.screens.produto.ProdutoFormulario
 import org.greenhouse.ui.screens.produto.ProdutoListagem
 import org.greenhouse.ui.theme.AppTypography
@@ -105,6 +115,8 @@ fun CatalogoScreen(
     fornecedorViewModel: FornecedorViewModel,
     formaPagamentoViewModel: FormaPagamentoViewModel,
     compraFornecedorViewModel: CompraFornecedorViewModel,
+    clienteViewModel: ClienteViewModel,
+    pedidoViewModel: PedidoViewModel,
     onShowToast: (String, ToastNotificationType) -> Unit,
     onSaveFuncionario: (FuncionarioCadastroData) -> Unit,
     onSaveFornecedor: (FornecedorCadastroData) -> Unit,
@@ -119,6 +131,8 @@ fun CatalogoScreen(
     MostrarMensagem(snackbar, produtoViewModel.mensagem)
     MostrarMensagem(snackbar, descontoViewModel.mensagem)
     MostrarMensagem(snackbar, estoqueViewModel.mensagem)
+    MostrarMensagem(snackbar, clienteViewModel.mensagem)
+    MostrarMensagem(snackbar, pedidoViewModel.mensagem)
 
     val moduloAtual = principalViewModel.backStackModulos.last()
     val emCategorias = moduloAtual == ModulosRotas.categorias
@@ -128,6 +142,8 @@ fun CatalogoScreen(
     val emFornecedores = moduloAtual == ModulosRotas.fornecedores
     val emFormasPagamento = moduloAtual == ModulosRotas.formasPagamento
     val emCompras = moduloAtual == ModulosRotas.compras
+    val emClientes = moduloAtual == ModulosRotas.clientes
+    val emPedidos = moduloAtual == ModulosRotas.pedidos
     val emListagem =
         when (moduloAtual) {
             ModulosRotas.categorias -> categoriaViewModel.backStack.last() == CategoriaRotas.listagem
@@ -138,6 +154,8 @@ fun CatalogoScreen(
             ModulosRotas.fornecedores -> !fornecedorViewModel.exibindoFormulario
             ModulosRotas.formasPagamento -> !formaPagamentoViewModel.exibindoFormulario.value
             ModulosRotas.compras -> !compraFornecedorViewModel.exibindoFormulario
+            ModulosRotas.clientes -> clienteViewModel.backStack.last() == ClienteRotas.listagem
+            ModulosRotas.pedidos -> pedidoViewModel.backStack.last() == PedidoRotas.listagem
         }
     val emListagemPrincipal =
         emListagem &&
@@ -152,6 +170,8 @@ fun CatalogoScreen(
             ModulosRotas.fornecedores -> fornecedorViewModel.exibindoFormulario
             ModulosRotas.formasPagamento -> formaPagamentoViewModel.exibindoFormulario.value
             ModulosRotas.compras -> compraFornecedorViewModel.exibindoFormulario
+            ModulosRotas.clientes -> clienteViewModel.backStack.last() is ClienteRotas.formulario
+            ModulosRotas.pedidos -> pedidoViewModel.backStack.last() is PedidoRotas.formulario
         }
     val tituloModulo =
         when (moduloAtual) {
@@ -163,6 +183,8 @@ fun CatalogoScreen(
             ModulosRotas.fornecedores -> "Gestão de Fornecedores"
             ModulosRotas.formasPagamento -> "Gestão de Formas de Pagamento"
             ModulosRotas.compras -> "Gestão de Compras"
+            ModulosRotas.clientes -> "Gestão de Clientes"
+            ModulosRotas.pedidos -> "Gestão de Pedidos"
         }
 
     fun abrirListagemAtual() {
@@ -175,6 +197,8 @@ fun CatalogoScreen(
             ModulosRotas.fornecedores -> fornecedorViewModel.voltarParaListagem()
             ModulosRotas.formasPagamento -> formaPagamentoViewModel.voltarParaListagem()
             ModulosRotas.compras -> compraFornecedorViewModel.voltarParaListagem()
+            ModulosRotas.clientes -> clienteViewModel.irParaListagem()
+            ModulosRotas.pedidos -> pedidoViewModel.irParaListagem()
         }
     }
 
@@ -196,6 +220,8 @@ fun CatalogoScreen(
                     }
                 }
             }
+            ModulosRotas.clientes -> clienteViewModel.novo()
+            ModulosRotas.pedidos -> pedidoViewModel.novo()
         }
     }
 
@@ -242,6 +268,14 @@ fun CatalogoScreen(
                         principalViewModel.abrirModulo(ModulosRotas.compras)
                         scope.launch { drawerState.close() }
                     }
+                    ItemGaveta("Clientes", Res.drawable.icon_cliente, emClientes) {
+                        principalViewModel.abrirModulo(ModulosRotas.clientes)
+                        scope.launch { drawerState.close() }
+                    }
+                    ItemGaveta("Pedidos", Res.drawable.icon_pedido, emPedidos) {
+                        principalViewModel.abrirModulo(ModulosRotas.pedidos)
+                        scope.launch { drawerState.close() }
+                    }
                 }
             }
         },
@@ -269,6 +303,8 @@ fun CatalogoScreen(
                                     emFornecedores -> fornecedorViewModel.voltarParaListagem()
                                     emFormasPagamento -> formaPagamentoViewModel.voltarParaListagem()
                                     emCompras -> compraFornecedorViewModel.voltarParaListagem()
+                                    emClientes -> clienteViewModel.irParaListagem()
+                                    emPedidos -> pedidoViewModel.irParaListagem()
                                     else -> estoqueViewModel.irParaListagem()
                                 }
                             },
@@ -353,6 +389,20 @@ fun CatalogoScreen(
                                     embedded = true,
                                 )
                             }
+                        }
+                        entry<ModulosRotas.clientes> {
+                            ClientesScreen(
+                                padding = paddingIt,
+                                viewModel = clienteViewModel,
+                                onShowToast = onShowToast,
+                            )
+                        }
+                        entry<ModulosRotas.pedidos> {
+                            PedidosScreen(
+                                padding = paddingIt,
+                                viewModel = pedidoViewModel,
+                                onShowToast = onShowToast,
+                            )
                         }
                     },
             )
@@ -461,6 +511,93 @@ private fun EstoquesScreen(
                 }
                 entry<EstoqueRotas.formulario> {
                     EstoqueEdicao(
+                        viewModel = viewModel,
+                        onBack = viewModel::irParaListagem,
+                        onSuccess = { mensagem -> onShowToast(mensagem, ToastNotificationType.SUCCESS) },
+                        padding = padding,
+                        embedded = true,
+                    )
+                }
+            },
+    )
+}
+
+@Composable
+private fun ClientesScreen(
+    padding: PaddingValues,
+    viewModel: ClienteViewModel,
+    onShowToast: (String, ToastNotificationType) -> Unit,
+) {
+    val clientes by viewModel.lista.collectAsState()
+    LaunchedEffect(Unit) { viewModel.carregar() }
+
+    NavDisplay(
+        backStack = viewModel.backStack,
+        entryProvider =
+            entryProvider<NavKey> {
+                entry<ClienteRotas.listagem> {
+                    ClienteLista(
+                        clientes = clientes,
+                        onBack = viewModel::irParaListagem,
+                        onCreate = viewModel::novo,
+                        onEdit = viewModel::editar,
+                        onDelete = { cliente ->
+                            viewModel.excluir(cliente) { mensagem ->
+                                onShowToast(mensagem, ToastNotificationType.DESTRUCTIVE)
+                            }
+                        },
+                        padding = padding,
+                        embedded = true,
+                    )
+                }
+                entry<ClienteRotas.formulario> {
+                    ClienteEdicao(
+                        viewModel = viewModel,
+                        onBack = viewModel::irParaListagem,
+                        onSuccess = { mensagem -> onShowToast(mensagem, ToastNotificationType.SUCCESS) },
+                        padding = padding,
+                        embedded = true,
+                    )
+                }
+            },
+    )
+}
+
+@Composable
+private fun PedidosScreen(
+    padding: PaddingValues,
+    viewModel: PedidoViewModel,
+    onShowToast: (String, ToastNotificationType) -> Unit,
+) {
+    val pedidos by viewModel.lista.collectAsState()
+    LaunchedEffect(Unit) { viewModel.carregar() }
+
+    NavDisplay(
+        backStack = viewModel.backStack,
+        entryProvider =
+            entryProvider<NavKey> {
+                entry<PedidoRotas.listagem> {
+                    PedidoLista(
+                        pedidos = pedidos,
+                        onBack = viewModel::irParaListagem,
+                        onCreate = viewModel::novo,
+                        onEdit = viewModel::editar,
+                        onDelete = { pedido ->
+                            viewModel.excluir(pedido) { mensagem ->
+                                onShowToast(mensagem, ToastNotificationType.DESTRUCTIVE)
+                            }
+                        },
+                        onCancel = { pedido ->
+                            viewModel.cancelar(pedido) { mensagem ->
+                                onShowToast(mensagem, ToastNotificationType.SUCCESS)
+                            }
+                        },
+                        padding = padding,
+                        embedded = true,
+                    )
+                }
+                entry<PedidoRotas.formulario> {
+                    PedidoEdicao(
                         viewModel = viewModel,
                         onBack = viewModel::irParaListagem,
                         onSuccess = { mensagem -> onShowToast(mensagem, ToastNotificationType.SUCCESS) },
