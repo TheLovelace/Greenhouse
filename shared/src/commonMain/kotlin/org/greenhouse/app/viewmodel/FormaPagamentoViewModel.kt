@@ -14,6 +14,9 @@ import org.greenhouse.app.model.FormaPagamentoRequest
 import org.greenhouse.app.repository.FormaPagamentoRepositorioRemoto
 import org.greenhouse.app.repository.mensagemDeErro
 import org.greenhouse.ui.screens.formaPagamento.model.FormaPagamentoCadastroData
+import org.greenhouse.ui.screens.formaPagamento.model.FormaPagamentoCadastroForm
+import org.greenhouse.ui.screens.formaPagamento.validation.toFormaPagamentoCadastroDataOrNull
+import org.greenhouse.ui.screens.formaPagamento.validation.validarFormaPagamentoCadastro
 
 class FormaPagamentoViewModel(
     private val repositorio: FormaPagamentoRepositorioRemoto,
@@ -26,6 +29,12 @@ class FormaPagamentoViewModel(
     var isCarregando: MutableState<Boolean> = mutableStateOf(false)
     var isSalvando: MutableState<Boolean> = mutableStateOf(false)
     var mensagemErro: MutableState<String?> = mutableStateOf(null)
+    var nome: MutableState<String> = mutableStateOf("")
+    var ativo: MutableState<Boolean> = mutableStateOf(true)
+    var descricao: MutableState<String> = mutableStateOf("")
+    var limiteParcelas: MutableState<String> = mutableStateOf("1")
+    var prazoEstornoDias: MutableState<String> = mutableStateOf("")
+    var erros: MutableState<Map<String, String>> = mutableStateOf(emptyMap())
 
     fun carregar() {
         if (isCarregando.value) return
@@ -46,25 +55,68 @@ class FormaPagamentoViewModel(
 
     fun novo() {
         formaPagamentoEmEdicao.value = null
-        mensagemErro.value = null
+        limparCampos()
+        limparErro()
         exibindoFormulario.value = true
     }
 
     fun editar(formaPagamento: FormaPagamento) {
         formaPagamentoEmEdicao.value = formaPagamento
-        mensagemErro.value = null
+        nome.value = formaPagamento.nome
+        ativo.value = formaPagamento.ativo
+        descricao.value = formaPagamento.descricao.orEmpty()
+        limiteParcelas.value = formaPagamento.limiteParcelas.toString()
+        prazoEstornoDias.value = formaPagamento.prazoEstornoDias?.toString().orEmpty()
+        erros.value = emptyMap()
+        limparErro()
         exibindoFormulario.value = true
     }
 
     fun voltarParaListagem() {
+        if (isSalvando.value) return
+        fecharFormulario()
+    }
+
+    private fun fecharFormulario() {
         formaPagamentoEmEdicao.value = null
-        mensagemErro.value = null
+        limparCampos()
+        limparErro()
         exibindoFormulario.value = false
     }
 
     fun limparErro() {
         mensagemErro.value = null
     }
+
+    fun limparCampos() {
+        nome.value = ""
+        ativo.value = true
+        descricao.value = ""
+        limiteParcelas.value = "1"
+        prazoEstornoDias.value = ""
+        erros.value = emptyMap()
+    }
+
+    fun formularioAlterado() {
+        if (isSalvando.value) return
+        limparErro()
+        if (erros.value.isNotEmpty()) erros.value = validarFormaPagamentoCadastro(formulario())
+    }
+
+    fun validarFormulario(): FormaPagamentoCadastroData? {
+        val form = formulario()
+        erros.value = validarFormaPagamentoCadastro(form)
+        return form.toFormaPagamentoCadastroDataOrNull()
+    }
+
+    private fun formulario() =
+        FormaPagamentoCadastroForm(
+            nome = nome.value,
+            ativo = ativo.value,
+            descricao = descricao.value,
+            limiteParcelas = limiteParcelas.value,
+            prazoEstornoDias = prazoEstornoDias.value,
+        )
 
     fun gravar(
         dados: FormaPagamentoCadastroData,
@@ -97,8 +149,7 @@ class FormaPagamentoViewModel(
                     } else {
                         _lista.value.map { if (it.id == salvo.id) salvo else it }
                     }
-                formaPagamentoEmEdicao.value = null
-                exibindoFormulario.value = false
+                fecharFormulario()
                 onSuccess(
                     if (atual == null) {
                         "Forma de pagamento cadastrada com sucesso."

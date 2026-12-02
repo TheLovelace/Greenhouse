@@ -12,15 +12,13 @@ import org.greenhouse.app.model.AuthSession
 class AuthRepositorioRemoto(
     private val httpClient: HttpClient,
 ) {
-    private val endPoint = "$API_URL/auth"
-
     suspend fun entrar(
         emailOuLogin: String,
         senha: String,
         lembrarDispositivo: Boolean,
     ): AuthSession =
         httpClient
-            .post("$endPoint/signin") {
+            .post("$API_URL/login") {
                 contentType(ContentType.Application.Json)
                 setBody(
                     LoginRequest(
@@ -34,14 +32,14 @@ class AuthRepositorioRemoto(
 
     suspend fun renovar(refreshToken: String): AuthSession =
         httpClient
-            .post("$endPoint/refresh") {
+            .post("$API_URL/auth/refresh") {
                 contentType(ContentType.Application.Json)
                 setBody(RefreshRequest(refreshToken))
             }.body<AuthTokenResponse>()
             .toSession()
 
     suspend fun validarPrimeiroAcesso(login: String) {
-        httpClient.post("$endPoint/first-access/check") {
+        httpClient.post("$API_URL/auth/first-access/check") {
             contentType(ContentType.Application.Json)
             setBody(FirstAccessCheckRequest(loginIdFrom(login)))
         }
@@ -53,7 +51,7 @@ class AuthRepositorioRemoto(
         email: String,
         novaSenha: String,
     ) {
-        httpClient.post("$endPoint/signup") {
+        httpClient.post("$API_URL/register") {
             contentType(ContentType.Application.Json)
             setBody(
                 FirstAccessRequest(

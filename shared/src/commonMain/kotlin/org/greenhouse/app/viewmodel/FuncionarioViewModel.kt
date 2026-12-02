@@ -14,6 +14,9 @@ import org.greenhouse.app.model.FuncionarioRequest
 import org.greenhouse.app.repository.FuncionarioRepositorioRemoto
 import org.greenhouse.app.repository.mensagemDeErro
 import org.greenhouse.ui.screens.funcionario.model.FuncionarioCadastroData
+import org.greenhouse.ui.screens.funcionario.model.FuncionarioCadastroForm
+import org.greenhouse.ui.screens.funcionario.validation.toFuncionarioCadastroDataOrNull
+import org.greenhouse.ui.screens.funcionario.validation.validarFuncionarioCadastro
 
 class FuncionarioViewModel(
     private val repositorio: FuncionarioRepositorioRemoto,
@@ -26,6 +29,14 @@ class FuncionarioViewModel(
     var isCarregando: MutableState<Boolean> = mutableStateOf(false)
     var isSalvando: MutableState<Boolean> = mutableStateOf(false)
     var mensagemErro: MutableState<String?> = mutableStateOf(null)
+    var nome: MutableState<String> = mutableStateOf("")
+    var cpf: MutableState<String> = mutableStateOf("")
+    var telefone: MutableState<String> = mutableStateOf("")
+    var email: MutableState<String> = mutableStateOf("")
+    var cargo: MutableState<String> = mutableStateOf("")
+    var ativo: MutableState<Boolean> = mutableStateOf(true)
+    var dataDeNascimento: MutableState<String> = mutableStateOf("")
+    var erros: MutableState<Map<String, String>> = mutableStateOf(emptyMap())
 
     fun carregar() {
         if (isCarregando.value) return
@@ -46,25 +57,74 @@ class FuncionarioViewModel(
 
     fun novo() {
         funcionarioEmEdicao.value = null
-        mensagemErro.value = null
+        limparCampos()
+        limparErro()
         exibindoFormulario.value = true
     }
 
     fun editar(funcionario: Funcionario) {
         funcionarioEmEdicao.value = funcionario
-        mensagemErro.value = null
+        nome.value = funcionario.nome
+        cpf.value = funcionario.cpf
+        telefone.value = funcionario.telefone.orEmpty()
+        email.value = funcionario.email.orEmpty()
+        cargo.value = funcionario.cargo.orEmpty()
+        ativo.value = funcionario.ativo
+        dataDeNascimento.value = funcionario.dataDeNascimento.orEmpty().substringBefore('T')
+        erros.value = emptyMap()
+        limparErro()
         exibindoFormulario.value = true
     }
 
     fun voltarParaListagem() {
+        if (isSalvando.value) return
+        fecharFormulario()
+    }
+
+    private fun fecharFormulario() {
         funcionarioEmEdicao.value = null
-        mensagemErro.value = null
+        limparCampos()
+        limparErro()
         exibindoFormulario.value = false
     }
 
     fun limparErro() {
         mensagemErro.value = null
     }
+
+    fun limparCampos() {
+        nome.value = ""
+        cpf.value = ""
+        telefone.value = ""
+        email.value = ""
+        cargo.value = ""
+        ativo.value = true
+        dataDeNascimento.value = ""
+        erros.value = emptyMap()
+    }
+
+    fun formularioAlterado() {
+        if (isSalvando.value) return
+        limparErro()
+        if (erros.value.isNotEmpty()) erros.value = validarFuncionarioCadastro(formulario())
+    }
+
+    fun validarFormulario(): FuncionarioCadastroData? {
+        val form = formulario()
+        erros.value = validarFuncionarioCadastro(form)
+        return form.toFuncionarioCadastroDataOrNull()
+    }
+
+    private fun formulario() =
+        FuncionarioCadastroForm(
+            nome = nome.value,
+            cpf = cpf.value,
+            telefone = telefone.value,
+            email = email.value,
+            cargo = cargo.value,
+            ativo = ativo.value,
+            dataDeNascimento = dataDeNascimento.value,
+        )
 
     fun gravar(
         dados: FuncionarioCadastroData,
@@ -99,8 +159,7 @@ class FuncionarioViewModel(
                     } else {
                         _lista.value.map { if (it.id == salvo.id) salvo else it }
                     }
-                funcionarioEmEdicao.value = null
-                exibindoFormulario.value = false
+                fecharFormulario()
                 onSuccess(if (atual == null) "Funcionário cadastrado com sucesso." else "Funcionário atualizado com sucesso.")
             } catch (exception: CancellationException) {
                 throw exception

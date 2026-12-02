@@ -57,7 +57,7 @@ class AuthRouteSecurityTest : SpringBootWebTest() {
     @Test
     fun `preflight web autoriza origem localhost para chamada da API`() {
         mockMvc.perform(
-            options("/api/auth/signin")
+            options("/api/login")
                 .header("Origin", "http://localhost:5173")
                 .header("Access-Control-Request-Method", "POST")
                 .header("Access-Control-Request-Headers", "authorization,content-type"),
@@ -75,7 +75,7 @@ class AuthRouteSecurityTest : SpringBootWebTest() {
     }
 
     @Test
-    fun `signin e signup ficam acessiveis sem token e rotas antigas nao sao mais publicas`() {
+    fun `login e register ficam acessiveis sem token e rotas antigas nao sao mais publicas`() {
         Mockito.doReturn(TokenResponse(token = "test-token", perfil = "ADMIN", login = "admin"))
             .`when`(authService)
             .login(Mockito.any(LoginRequest::class.java) ?: LoginRequest("admin", "senha"))
@@ -96,17 +96,17 @@ class AuthRouteSecurityTest : SpringBootWebTest() {
         val signupBody = """{"login":"admin","cpf":"12345678901","email":"admin@example.com","novaSenha":"senha-segura"}"""
         val refreshBody = """{"refreshToken":"current-refresh"}"""
 
-        val signinStatus =
+        val loginStatus =
             mockMvc.perform(
-                post("/api/auth/signin")
+                post("/api/login")
                     .contentType(MediaType.APPLICATION_JSON)
                     .content(signinBody),
             )
                 .andExpect(content().json("""{"token":"test-token","perfil":"ADMIN","login":"admin"}"""))
                 .andReturn().response.status
-        val signupStatus =
+        val registerStatus =
             mockMvc.perform(
-                post("/api/auth/signup")
+                post("/api/register")
                     .contentType(MediaType.APPLICATION_JSON)
                     .content(signupBody),
             ).andReturn().response.status
@@ -128,19 +128,19 @@ class AuthRouteSecurityTest : SpringBootWebTest() {
                 .andReturn().response.status
         val oldSigninStatus =
             mockMvc.perform(
-                post("/api/auth/login")
+                post("/api/auth/signin")
                     .contentType(MediaType.APPLICATION_JSON)
                     .content(signinBody),
             ).andReturn().response.status
         val oldSignupStatus =
             mockMvc.perform(
-                post("/api/auth/primeiro-acesso")
+                post("/api/auth/signup")
                     .contentType(MediaType.APPLICATION_JSON)
                     .content(signupBody),
             ).andReturn().response.status
 
-        assertEquals(200, signinStatus)
-        assertEquals(204, signupStatus)
+        assertEquals(200, loginStatus)
+        assertEquals(204, registerStatus)
         assertEquals(204, firstAccessCheckStatus)
         assertEquals(200, refreshStatus)
         assertEquals(401, oldSigninStatus)

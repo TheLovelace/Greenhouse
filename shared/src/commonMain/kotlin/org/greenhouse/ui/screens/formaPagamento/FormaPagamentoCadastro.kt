@@ -31,10 +31,6 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
@@ -42,11 +38,9 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import greenhouse.shared.generated.resources.Res
 import greenhouse.shared.generated.resources.icon_voltar
+import org.greenhouse.app.viewmodel.FormaPagamentoViewModel
 import org.greenhouse.ui.screens.formaPagamento.model.FormaPagamentoCadastroData
-import org.greenhouse.ui.screens.formaPagamento.model.FormaPagamentoCadastroForm
 import org.greenhouse.ui.screens.formaPagamento.validation.formatarNumeroFormaPagamento
-import org.greenhouse.ui.screens.formaPagamento.validation.toFormaPagamentoCadastroDataOrNull
-import org.greenhouse.ui.screens.formaPagamento.validation.validarFormaPagamentoCadastro
 import org.greenhouse.ui.theme.AppTypography
 import org.greenhouse.ui.theme.Background
 import org.greenhouse.ui.theme.Gray
@@ -60,23 +54,31 @@ import org.jetbrains.compose.resources.painterResource
 
 @Composable
 fun FormaPagamentoCadastro(
+    viewModel: FormaPagamentoViewModel,
     onBack: () -> Unit,
     onSave: (FormaPagamentoCadastroData) -> Unit,
-    initialData: FormaPagamentoCadastroData? = null,
-    recordId: Long? = null,
-    isSaving: Boolean = false,
-    errorMessage: String? = null,
-    onFormChanged: () -> Unit = {},
     embedded: Boolean = false,
 ) {
     val typography = AppTypography()
-    var form by remember { mutableStateOf(initialData?.toForm() ?: FormaPagamentoCadastroForm()) }
-    var errors by remember { mutableStateOf(emptyMap<String, String>()) }
+    val errors = viewModel.erros.value
+    val recordId = viewModel.formaPagamentoEmEdicao.value?.id
+    val isSaving = viewModel.isSalvando.value
+    val errorMessage = viewModel.mensagemErro.value
 
-    fun updateForm(updated: FormaPagamentoCadastroForm) {
-        form = updated
-        onFormChanged()
-        if (errors.isNotEmpty()) errors = validarFormaPagamentoCadastro(updated)
+    fun updateForm(update: () -> Unit) {
+        if (isSaving) return
+        update()
+        viewModel.formularioAlterado()
+    }
+
+    fun cancelOrClear() {
+        if (isSaving) return
+        if (recordId != null) {
+            onBack()
+        } else {
+            viewModel.limparCampos()
+            viewModel.limparErro()
+        }
     }
 
     Column(
@@ -140,8 +142,8 @@ fun FormaPagamentoCadastro(
 
             FormaPagamentoTextField(
                 label = "Nome",
-                value = form.nome,
-                onValueChange = { updateForm(form.copy(nome = it)) },
+                value = viewModel.nome.value,
+                onValueChange = { value -> updateForm { viewModel.nome.value = value } },
                 placeholder = "Digite o nome da forma de pagamento",
                 error = errors["nome"],
                 required = true,
@@ -152,8 +154,8 @@ fun FormaPagamentoCadastro(
 
             FormaPagamentoTextField(
                 label = "Descrição",
-                value = form.descricao,
-                onValueChange = { updateForm(form.copy(descricao = it)) },
+                value = viewModel.descricao.value,
+                onValueChange = { value -> updateForm { viewModel.descricao.value = value } },
                 placeholder = "Digite uma descrição (opcional)",
                 error = errors["descricao"],
                 minLines = 3,
@@ -164,9 +166,10 @@ fun FormaPagamentoCadastro(
 
             FormaPagamentoTextField(
                 label = "Limite de parcelas",
-                value = form.limiteParcelas,
+                value = viewModel.limiteParcelas.value,
                 onValueChange = {
-                    updateForm(form.copy(limiteParcelas = formatarNumeroFormaPagamento(it)))
+                    val value = formatarNumeroFormaPagamento(it)
+                    updateForm { viewModel.limiteParcelas.value = value }
                 },
                 placeholder = "Informe o limite de parcelas",
                 error = errors["limiteParcelas"],
@@ -179,9 +182,10 @@ fun FormaPagamentoCadastro(
 
             FormaPagamentoTextField(
                 label = "Prazo de estorno em dias",
-                value = form.prazoEstornoDias,
+                value = viewModel.prazoEstornoDias.value,
                 onValueChange = {
-                    updateForm(form.copy(prazoEstornoDias = formatarNumeroFormaPagamento(it)))
+                    val value = formatarNumeroFormaPagamento(it)
+                    updateForm { viewModel.prazoEstornoDias.value = value }
                 },
                 placeholder = "Informe o prazo (opcional)",
                 error = errors["prazoEstornoDias"],
@@ -191,8 +195,8 @@ fun FormaPagamentoCadastro(
 
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Checkbox(
-                    checked = form.ativo,
-                    onCheckedChange = { updateForm(form.copy(ativo = it)) },
+                    checked = viewModel.ativo.value,
+                    onCheckedChange = { value -> updateForm { viewModel.ativo.value = value } },
                     enabled = !isSaving,
                     colors =
                         CheckboxDefaults.colors(
@@ -217,30 +221,14 @@ fun FormaPagamentoCadastro(
                             typography = typography,
                             enabled = !isSaving,
                             text = if (recordId == null) "Gravar" else "Salvar alterações",
-                            onClick = {
-                                val validationErrors = validarFormaPagamentoCadastro(form)
-                                errors = validationErrors
-                                if (validationErrors.isEmpty()) {
-                                    form.toFormaPagamentoCadastroDataOrNull()?.let {
-                                        onSave(it)
-                                    }
-                                }
-                            },
+                            onClick = { viewModel.validarFormulario()?.let(onSave) },
                         )
                         FormaPagamentoClearButton(
                             modifier = Modifier.fillMaxWidth(),
                             typography = typography,
                             enabled = !isSaving,
                             text = if (recordId == null) "Limpar campos" else "Cancelar",
-                            onClick = {
-                                if (recordId != null) {
-                                    onBack()
-                                } else {
-                                    form = FormaPagamentoCadastroForm()
-                                    errors = emptyMap()
-                                    onFormChanged()
-                                }
-                            },
+                            onClick = ::cancelOrClear,
                         )
                     }
                 } else {
@@ -250,30 +238,14 @@ fun FormaPagamentoCadastro(
                             typography = typography,
                             enabled = !isSaving,
                             text = if (recordId == null) "Gravar" else "Salvar alterações",
-                            onClick = {
-                                val validationErrors = validarFormaPagamentoCadastro(form)
-                                errors = validationErrors
-                                if (validationErrors.isEmpty()) {
-                                    form.toFormaPagamentoCadastroDataOrNull()?.let {
-                                        onSave(it)
-                                    }
-                                }
-                            },
+                            onClick = { viewModel.validarFormulario()?.let(onSave) },
                         )
                         FormaPagamentoClearButton(
                             modifier = Modifier.width(160.dp),
                             typography = typography,
                             enabled = !isSaving,
                             text = if (recordId == null) "Limpar campos" else "Cancelar",
-                            onClick = {
-                                if (recordId != null) {
-                                    onBack()
-                                } else {
-                                    form = FormaPagamentoCadastroForm()
-                                    errors = emptyMap()
-                                    onFormChanged()
-                                }
-                            },
+                            onClick = ::cancelOrClear,
                         )
                     }
                 }
@@ -381,12 +353,3 @@ private fun FormaPagamentoClearButton(
         Text(text, style = typography.bodyMedium)
     }
 }
-
-private fun FormaPagamentoCadastroData.toForm() =
-    FormaPagamentoCadastroForm(
-        nome = nome,
-        ativo = ativo,
-        descricao = descricao.orEmpty(),
-        limiteParcelas = limiteParcelas.toString(),
-        prazoEstornoDias = prazoEstornoDias?.toString().orEmpty(),
-    )
