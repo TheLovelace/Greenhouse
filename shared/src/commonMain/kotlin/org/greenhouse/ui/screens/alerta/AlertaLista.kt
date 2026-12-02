@@ -284,20 +284,12 @@ fun AlertaLista(
     }
 
     alertaParaExcluir?.let { alerta ->
-        AlertDialog(
-            onDismissRequest = { alertaParaExcluir = null },
-            title = { Text("Excluir alerta") },
-            text = { Text("Deseja realmente excluir \"${alerta.titulo}\"?") },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        onRemove(alerta)
-                        alertaParaExcluir = null
-                    },
-                ) { Text("Excluir") }
-            },
-            dismissButton = {
-                TextButton(onClick = { alertaParaExcluir = null }) { Text("Cancelar") }
+        ModalConfirmacaoAlerta(
+            alerta = alerta,
+            onDismiss = { alertaParaExcluir = null },
+            onConfirm = {
+                onRemove(alerta)
+                alertaParaExcluir = null
             },
         )
     }
