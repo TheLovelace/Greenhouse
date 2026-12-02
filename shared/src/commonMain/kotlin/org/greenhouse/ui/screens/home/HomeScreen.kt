@@ -224,13 +224,17 @@ fun HomeScreen(
                 }
             }
 
-            Spacer(Modifier.height(28.dp))
-
-            HomeMetricasBanner(
-                estado = metricas,
-                onTentarNovamente = { onAtualizarMetricas(profile) },
-            )
-            Spacer(Modifier.height(20.dp))
+            BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+                val mobileLayout = maxWidth < 600.dp
+                Column {
+                    Spacer(Modifier.height(if (mobileLayout) 12.dp else 28.dp))
+                    HomeMetricasBanner(
+                        estado = metricas,
+                        onTentarNovamente = { onAtualizarMetricas(profile) },
+                    )
+                    Spacer(Modifier.height(20.dp))
+                }
+            }
         }
 
         Footer()
