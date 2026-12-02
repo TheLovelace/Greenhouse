@@ -10,23 +10,21 @@ import org.greenhouse.service.ValidarPrimeiroAcessoRequest
 import org.springframework.http.ResponseEntity
 import org.springframework.web.bind.annotation.PostMapping
 import org.springframework.web.bind.annotation.RequestBody
-import org.springframework.web.bind.annotation.RequestMapping
 import org.springframework.web.bind.annotation.RestController
 
 @RestController
-@RequestMapping("/auth")
 class AuthController(
     private val authUseCase: AuthService,
 ) {
-    @PostMapping("/signin")
-    fun signin(
+    @PostMapping("/login")
+    fun login(
         @RequestBody request: LoginRequest,
     ): ResponseEntity<TokenResponse> {
         val token = authUseCase.login(request)
         return ResponseEntity.ok(token)
     }
 
-    @PostMapping("/refresh")
+    @PostMapping("/auth/refresh")
     fun refresh(
         @RequestBody request: RefreshTokenRequest,
     ): ResponseEntity<TokenResponse> {
@@ -34,7 +32,7 @@ class AuthController(
         return ResponseEntity.ok(token)
     }
 
-    @PostMapping("/first-access/check")
+    @PostMapping("/auth/first-access/check")
     fun validarPrimeiroAcesso(
         @RequestBody request: ValidarPrimeiroAcessoRequest,
     ): ResponseEntity<Unit> {
@@ -42,8 +40,8 @@ class AuthController(
         return ResponseEntity.noContent().build()
     }
 
-    @PostMapping("/signup")
-    fun signup(
+    @PostMapping("/register")
+    fun register(
         @RequestBody request: PrimeiroAcessoRequest,
     ): ResponseEntity<Unit> {
         authUseCase.primeiroAcesso(request)

@@ -31,10 +31,6 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
@@ -42,10 +38,8 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import greenhouse.shared.generated.resources.Res
 import greenhouse.shared.generated.resources.icon_voltar
+import org.greenhouse.app.viewmodel.FuncionarioViewModel
 import org.greenhouse.ui.screens.funcionario.model.FuncionarioCadastroData
-import org.greenhouse.ui.screens.funcionario.model.FuncionarioCadastroForm
-import org.greenhouse.ui.screens.funcionario.validation.toFuncionarioCadastroDataOrNull
-import org.greenhouse.ui.screens.funcionario.validation.validarFuncionarioCadastro
 import org.greenhouse.ui.theme.AppTypography
 import org.greenhouse.ui.theme.Background
 import org.greenhouse.ui.theme.Gray
@@ -59,23 +53,31 @@ import org.jetbrains.compose.resources.painterResource
 
 @Composable
 fun FuncionarioCadastro(
+    viewModel: FuncionarioViewModel,
     onBack: () -> Unit,
     onSave: (FuncionarioCadastroData) -> Unit,
-    initialData: FuncionarioCadastroData? = null,
-    recordId: Long? = null,
-    isSaving: Boolean = false,
-    errorMessage: String? = null,
-    onFormChanged: () -> Unit = {},
     embedded: Boolean = false,
 ) {
     val typography = AppTypography()
-    var form by remember { mutableStateOf(initialData?.toForm() ?: FuncionarioCadastroForm()) }
-    var errors by remember { mutableStateOf(emptyMap<String, String>()) }
+    val errors = viewModel.erros.value
+    val recordId = viewModel.funcionarioEmEdicao.value?.id
+    val isSaving = viewModel.isSalvando.value
+    val errorMessage = viewModel.mensagemErro.value
 
-    fun updateForm(updated: FuncionarioCadastroForm) {
-        form = updated
-        onFormChanged()
-        if (errors.isNotEmpty()) errors = validarFuncionarioCadastro(updated)
+    fun updateForm(update: () -> Unit) {
+        if (isSaving) return
+        update()
+        viewModel.formularioAlterado()
+    }
+
+    fun cancelOrClear() {
+        if (isSaving) return
+        if (recordId != null) {
+            onBack()
+        } else {
+            viewModel.limparCampos()
+            viewModel.limparErro()
+        }
     }
 
     Column(
@@ -134,8 +136,8 @@ fun FuncionarioCadastro(
 
             FuncionarioTextField(
                 label = "Nome",
-                value = form.nome,
-                onValueChange = { updateForm(form.copy(nome = it)) },
+                value = viewModel.nome.value,
+                onValueChange = { value -> updateForm { viewModel.nome.value = value } },
                 placeholder = "Digite o nome do funcionário",
                 error = errors["nome"],
                 required = true,
@@ -146,8 +148,10 @@ fun FuncionarioCadastro(
 
             FuncionarioTextField(
                 label = "CPF",
-                value = form.cpf,
-                onValueChange = { updateForm(form.copy(cpf = it.filter(Char::isDigit).take(11))) },
+                value = viewModel.cpf.value,
+                onValueChange = { value ->
+                    updateForm { viewModel.cpf.value = value.filter(Char::isDigit).take(11) }
+                },
                 placeholder = "Informe os 11 dígitos do CPF",
                 error = errors["cpf"],
                 keyboardType = KeyboardType.Number,
@@ -159,8 +163,8 @@ fun FuncionarioCadastro(
 
             FuncionarioTextField(
                 label = "E-mail",
-                value = form.email,
-                onValueChange = { updateForm(form.copy(email = it)) },
+                value = viewModel.email.value,
+                onValueChange = { value -> updateForm { viewModel.email.value = value } },
                 placeholder = "Digite o e-mail",
                 error = errors["email"],
                 keyboardType = KeyboardType.Email,
@@ -181,8 +185,8 @@ fun FuncionarioCadastro(
 
             FuncionarioTextField(
                 label = "Telefone",
-                value = form.telefone,
-                onValueChange = { updateForm(form.copy(telefone = it)) },
+                value = viewModel.telefone.value,
+                onValueChange = { value -> updateForm { viewModel.telefone.value = value } },
                 placeholder = "Informe o telefone (opcional)",
                 error = errors["telefone"],
                 keyboardType = KeyboardType.Phone,
@@ -193,8 +197,8 @@ fun FuncionarioCadastro(
 
             FuncionarioTextField(
                 label = "Cargo",
-                value = form.cargo,
-                onValueChange = { updateForm(form.copy(cargo = it)) },
+                value = viewModel.cargo.value,
+                onValueChange = { value -> updateForm { viewModel.cargo.value = value } },
                 placeholder = "Informe o cargo (opcional)",
                 error = errors["cargo"],
                 enabled = !isSaving,
@@ -204,8 +208,8 @@ fun FuncionarioCadastro(
 
             FuncionarioTextField(
                 label = "Data de nascimento (AAAA-MM-DD)",
-                value = form.dataDeNascimento,
-                onValueChange = { updateForm(form.copy(dataDeNascimento = it)) },
+                value = viewModel.dataDeNascimento.value,
+                onValueChange = { value -> updateForm { viewModel.dataDeNascimento.value = value } },
                 placeholder = "Ex.: 1990-05-21",
                 error = errors["dataDeNascimento"],
                 keyboardType = KeyboardType.Number,
@@ -214,8 +218,8 @@ fun FuncionarioCadastro(
 
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Checkbox(
-                    checked = form.ativo,
-                    onCheckedChange = { updateForm(form.copy(ativo = it)) },
+                    checked = viewModel.ativo.value,
+                    onCheckedChange = { value -> updateForm { viewModel.ativo.value = value } },
                     enabled = !isSaving,
                     colors =
                         CheckboxDefaults.colors(
@@ -240,30 +244,14 @@ fun FuncionarioCadastro(
                             typography = typography,
                             enabled = !isSaving,
                             text = if (recordId == null) "Gravar" else "Salvar alterações",
-                            onClick = {
-                                val validationErrors = validarFuncionarioCadastro(form)
-                                errors = validationErrors
-                                if (validationErrors.isEmpty()) {
-                                    form.toFuncionarioCadastroDataOrNull()?.let {
-                                        onSave(it)
-                                    }
-                                }
-                            },
+                            onClick = { viewModel.validarFormulario()?.let(onSave) },
                         )
                         FuncionarioClearButton(
                             modifier = Modifier.fillMaxWidth(),
                             typography = typography,
                             enabled = !isSaving,
                             text = if (recordId == null) "Limpar campos" else "Cancelar",
-                            onClick = {
-                                if (recordId != null) {
-                                    onBack()
-                                } else {
-                                    form = FuncionarioCadastroForm()
-                                    errors = emptyMap()
-                                    onFormChanged()
-                                }
-                            },
+                            onClick = ::cancelOrClear,
                         )
                     }
                 } else {
@@ -273,30 +261,14 @@ fun FuncionarioCadastro(
                             typography = typography,
                             enabled = !isSaving,
                             text = if (recordId == null) "Gravar" else "Salvar alterações",
-                            onClick = {
-                                val validationErrors = validarFuncionarioCadastro(form)
-                                errors = validationErrors
-                                if (validationErrors.isEmpty()) {
-                                    form.toFuncionarioCadastroDataOrNull()?.let {
-                                        onSave(it)
-                                    }
-                                }
-                            },
+                            onClick = { viewModel.validarFormulario()?.let(onSave) },
                         )
                         FuncionarioClearButton(
                             modifier = Modifier.width(160.dp),
                             typography = typography,
                             enabled = !isSaving,
                             text = if (recordId == null) "Limpar campos" else "Cancelar",
-                            onClick = {
-                                if (recordId != null) {
-                                    onBack()
-                                } else {
-                                    form = FuncionarioCadastroForm()
-                                    errors = emptyMap()
-                                    onFormChanged()
-                                }
-                            },
+                            onClick = ::cancelOrClear,
                         )
                     }
                 }
@@ -402,14 +374,3 @@ private fun FuncionarioClearButton(
         Text(text, style = typography.bodyMedium)
     }
 }
-
-private fun FuncionarioCadastroData.toForm() =
-    FuncionarioCadastroForm(
-        nome = nome,
-        cpf = cpf,
-        telefone = telefone.orEmpty(),
-        email = email,
-        cargo = cargo.orEmpty(),
-        ativo = ativo,
-        dataDeNascimento = dataDeNascimento.orEmpty(),
-    )

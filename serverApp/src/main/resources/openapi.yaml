@@ -91,10 +91,10 @@ paths:
   /alertas/{id}/status:
     $ref: './openapi/alerta.yml#/paths/~1alertas~1%7Bid%7D~1status'
 
-  /auth/signin:
-    $ref: 'openapi/auth.yml#/paths/~1auth~1signin'
-  /auth/signup:
-    $ref: 'openapi/auth.yml#/paths/~1auth~1signup'
+  /login:
+    $ref: 'openapi/auth.yml#/paths/~1login'
+  /register:
+    $ref: 'openapi/auth.yml#/paths/~1register'
 components:
   schemas:
     Categoria:
@@ -156,4 +156,4 @@ components:
       type: http
       scheme: bearer
       bearerFormat: JWT
-      description: Use o token retornado por /auth/signin, sem o prefixo "Bearer".
+      description: Use o token retornado por /login, sem o prefixo "Bearer".

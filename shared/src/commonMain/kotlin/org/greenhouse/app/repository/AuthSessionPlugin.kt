@@ -35,4 +35,4 @@ val AuthSessionPlugin =
         }
     }
 
-private fun String.isSessionEndpoint(): Boolean = endsWith("/auth/signin") || endsWith("/auth/refresh")
+private fun String.isSessionEndpoint(): Boolean = endsWith("/login") || endsWith("/auth/refresh")

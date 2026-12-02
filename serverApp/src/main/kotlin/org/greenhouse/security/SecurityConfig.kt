@@ -51,9 +51,9 @@ class SecurityConfig(
             .authorizeHttpRequests { auth ->
 
                 auth.requestMatchers(
-                    "/api/auth/signin",
+                    "/api/login",
                     "/api/auth/first-access/check",
-                    "/api/auth/signup",
+                    "/api/register",
                     "/api/auth/refresh",
                 ).permitAll()
                 auth.requestMatchers("/api/status").permitAll()

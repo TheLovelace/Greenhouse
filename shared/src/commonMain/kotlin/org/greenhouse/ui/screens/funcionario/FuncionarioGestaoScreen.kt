@@ -29,8 +29,8 @@ fun FuncionarioGestaoScreen(
     }
 
     if (exibindoFormulario) {
-        val funcionario = viewModel.funcionarioEmEdicao.value
         FuncionarioCadastro(
+            viewModel = viewModel,
             onBack = viewModel::voltarParaListagem,
             onSave = { dados ->
                 viewModel.gravar(dados) { mensagem ->
@@ -38,11 +38,6 @@ fun FuncionarioGestaoScreen(
                     onShowToast(mensagem, ToastNotificationType.SUCCESS)
                 }
             },
-            initialData = funcionario?.toCadastroData(),
-            recordId = funcionario?.id,
-            isSaving = viewModel.isSalvando.value,
-            errorMessage = viewModel.mensagemErro.value,
-            onFormChanged = viewModel::limparErro,
             embedded = embedded,
         )
     } else {
@@ -85,17 +80,6 @@ fun FuncionarioGestaoScreen(
         )
     }
 }
-
-private fun Funcionario.toCadastroData() =
-    FuncionarioCadastroData(
-        nome = nome,
-        cpf = cpf,
-        telefone = telefone,
-        email = email.orEmpty(),
-        cargo = cargo,
-        ativo = ativo,
-        dataDeNascimento = dataDeNascimento,
-    )
 
 private fun String.toDataBrasileira(): String {
     val partes = substringBefore('T').split('-')

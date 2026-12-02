@@ -29,8 +29,8 @@ fun FormaPagamentoGestaoScreen(
     }
 
     if (exibindoFormulario) {
-        val formaPagamento = viewModel.formaPagamentoEmEdicao.value
         FormaPagamentoCadastro(
+            viewModel = viewModel,
             onBack = viewModel::voltarParaListagem,
             onSave = { dados ->
                 viewModel.gravar(dados) { mensagem ->
@@ -38,11 +38,6 @@ fun FormaPagamentoGestaoScreen(
                     onShowToast(mensagem, ToastNotificationType.SUCCESS)
                 }
             },
-            initialData = formaPagamento?.toCadastroData(),
-            recordId = formaPagamento?.id,
-            isSaving = viewModel.isSalvando.value,
-            errorMessage = viewModel.mensagemErro.value,
-            onFormChanged = viewModel::limparErro,
             embedded = embedded,
         )
     } else {
@@ -83,12 +78,3 @@ fun FormaPagamentoGestaoScreen(
         )
     }
 }
-
-private fun FormaPagamento.toCadastroData() =
-    FormaPagamentoCadastroData(
-        nome = nome,
-        ativo = ativo,
-        descricao = descricao,
-        limiteParcelas = limiteParcelas,
-        prazoEstornoDias = prazoEstornoDias,
-    )
