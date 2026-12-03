@@ -143,6 +143,10 @@ components:
           type: string
           description: Login (parte antes de @). Quando enviado, deve corresponder ao funcionário identificado por CPF e e-mail.
           example: "luna.leao"
+        nome:
+          type: string
+          description: Nome completo do funcionário. Quando enviado, deve corresponder ao cadastro (sem diferenciar maiúsculas nem espaços extras).
+          example: "Luna Leão"
         cpf:
           type: string
           example: "12345678901"

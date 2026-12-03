@@ -33,6 +33,17 @@ interface UsuarioRepository : JpaRepository<Usuario, Long> {
         @Param("senhaHash") novaSenhaHash: String,
     ): Int
 
+    @Query(
+        value = """
+            SELECT f.nome
+            FROM usuario u
+            INNER JOIN funcionario f ON f.id = u.funcionario_id
+            WHERE u.id = :usuarioId
+        """,
+        nativeQuery = true,
+    )
+    fun buscarNomeFuncionario(@Param("usuarioId") usuarioId: Long): String?
+
     fun atualizarSenha(usuarioId: Long, novaSenhaHash: String): Boolean =
         atualizarSenhaQuery(usuarioId, novaSenhaHash) > 0
 
