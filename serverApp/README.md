@@ -251,6 +251,34 @@ Com o container de teste, use a porta `8081` no lugar de `8080`.
 
 As rotas de login, status e documentação OpenAPI são públicas; as rotas de negócio exigem autenticação JWT. Para testar endpoints protegidos, autentique-se pelo endpoint de login e informe o token como `Bearer` no Swagger.
 
+### Capturas de tela do Swagger
+
+As capturas mostram chamadas reais feitas pelo Swagger UI aos controllers, com a requisição (comando `curl` e URL), o código de status e o corpo da resposta. O token JWT aparece parcialmente oculto.
+
+**[`docs/swagger/`](docs/swagger/)**: autenticação, segurança e listagens.
+
+| Arquivos | Conteúdo |
+|---|---|
+| [`01-visao-geral-endpoints.png`](docs/swagger/01-visao-geral-endpoints.png) | Todos os endpoints documentados |
+| [`02-get-categoria-sem-token-401.png`](docs/swagger/02-get-categoria-sem-token-401.png) | Rota protegida chamada sem token, recusada com `401` |
+| [`03-post-login-200-token.png`](docs/swagger/03-post-login-200-token.png) | `POST /login` retornando o JWT |
+| [`04-authorize-bearer-jwt.png`](docs/swagger/04-authorize-bearer-jwt.png) | Token informado no botão **Authorize** |
+| `05` a `16` (`*-listar.png`) | `GET` de listagem das 12 entidades |
+| `17` a `22` (`*-categoria-*.png`) | Ciclo completo de Categoria: `GET /{id}`, validação com `400`, `POST`, `PUT`, `DELETE` e `GET` após a exclusão (`404`) |
+
+**[`docs/swagger/crud/`](docs/swagger/crud/)**: ciclo completo das outras 11 entidades, quatro capturas por entidade, no padrão `<entidade>-<passo>-<operação>-<status>.png`.
+
+| Passo | Operação |
+|---|---|
+| `1` | `POST`: cria o registro (`201`) |
+| `2` | `GET /{id}`: busca o registro criado (`200`) |
+| `3` | `PUT /{id}`: atualiza o registro (`200`) |
+| `4` | `DELETE /{id}`: remove o registro (`204`) |
+
+Entidades em `crud/`: `alertas`, `cliente`, `compra-fornecedor`, `desconto`, `especies`, `estoque`, `forma-pagamento`, `fornecedor`, `funcionario`, `pedido` e `produto`. Exemplo: [`pedido-1-post-201.png`](docs/swagger/crud/pedido-1-post-201.png).
+
+As escritas usaram registros de teste com `PRINT` no nome, criados e removidos durante a captura. Em Desconto, Forma de pagamento e Funcionário, o `DELETE` inativa o registro em vez de apagá-lo.
+
 ### Integrações IoT
 
 As variáveis MQTT e de e-mail são opcionais para a inicialização comum da API. Para configurar a placa ESP32, iniciar o backend com MQTT e conferir leituras físicas, consulte o [guia do ESP32 da estufa 1](../firmware/README.md).
