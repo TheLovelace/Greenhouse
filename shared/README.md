@@ -8,7 +8,8 @@ Documentação do frontend multiplataforma do Greenhouse. As aplicações client
 - **Projeto no Wokwi:** https://wokwi.com/projects/480619363426077697
 - **Documentação geral:** [README (raiz do repositório)](../README.md)
 
-[![Demonstração Greenhouse](https://img.shields.io/badge/DEMONSTRAÇÃO-ASSISTIR%20VÍDEO-2E7D32?style=for-the-badge&logo=youtube&logoColor=white)](https://youtu.be/-uFIPkfv35Q)
+[![Demonstração Greenhouse 3min](https://img.shields.io/badge/DEMONSTRAÇÃO%203min-ASSISTIR%20VÍDEO-2E7D32?style=for-the-badge&logo=youtube&logoColor=white)](https://youtu.be/-uFIPkfv35Q)
+[![Demonstração Greenhouse 5min](https://img.shields.io/badge/DEMONSTRAÇÃO%205min-ASSISTIR%20VÍDEO-2E7D32?style=for-the-badge&logo=youtube&logoColor=white)](https://youtu.be/fpcPsd4fr4A)
 [![Plano de Testes](https://img.shields.io/badge/PLANO%20DE%20TESTES-ASSISTIR%20VÍDEO-2E7D32?style=for-the-badge&logo=youtube&logoColor=white)](https://youtu.be/B6qbX6iOMUo)
 
 ## Integrantes e responsabilidades
