@@ -35,6 +35,8 @@ sealed interface ModulosRotas : NavKey {
 
     @Serializable
     object pedidos : ModulosRotas
+
+    @Serializable
     object especies : ModulosRotas
 
     @Serializable
