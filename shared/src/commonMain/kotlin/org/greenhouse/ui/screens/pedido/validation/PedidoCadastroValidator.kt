@@ -136,11 +136,12 @@ private fun validarItensPedido(
 private fun hojeIso(): String = Clock.System.now().toString().take(10)
 
 private fun String.toIsoDateOrNull(): String? {
-    if (!matches(Regex("""\d{2}/\d{2}/\d{4}"""))) return null
+    val digitos = filter(Char::isDigit)
+    if (digitos.length != 8) return null
 
-    val day = substring(0, 2).toInt()
-    val month = substring(3, 5).toInt()
-    val year = substring(6, 10).toInt()
+    val day = digitos.substring(0, 2).toInt()
+    val month = digitos.substring(2, 4).toInt()
+    val year = digitos.substring(4, 8).toInt()
     if (month !in 1..12) return null
     val daysInMonth =
         when (month) {

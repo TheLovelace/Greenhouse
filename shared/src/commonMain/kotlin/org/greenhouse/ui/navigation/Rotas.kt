@@ -31,6 +31,10 @@ sealed interface ModulosRotas : NavKey {
     object compras : ModulosRotas
 
     @Serializable
+    object clientes : ModulosRotas
+
+    @Serializable
+    object pedidos : ModulosRotas
     object especies : ModulosRotas
 
     @Serializable
@@ -71,6 +75,26 @@ sealed interface EstoqueRotas : NavKey {
 
     @Serializable
     object listagem : EstoqueRotas
+}
+
+sealed interface ClienteRotas : NavKey {
+    @Serializable
+    data class formulario(
+        val clienteId: Long?,
+    ) : ClienteRotas
+
+    @Serializable
+    object listagem : ClienteRotas
+}
+
+sealed interface PedidoRotas : NavKey {
+    @Serializable
+    data class formulario(
+        val pedidoId: Long?,
+    ) : PedidoRotas
+
+    @Serializable
+    object listagem : PedidoRotas
 }
 
 sealed interface EspecieRotas : NavKey {
