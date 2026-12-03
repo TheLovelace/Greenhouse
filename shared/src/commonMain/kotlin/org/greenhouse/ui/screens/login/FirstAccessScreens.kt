@@ -106,11 +106,12 @@ fun FirstAccessLoginScreen(
 fun FirstAccessPasswordScreen(
     login: String,
     onBack: () -> Unit,
-    onSubmit: (String, String, String) -> Unit,
+    onSubmit: (String, String, String, String) -> Unit,
     isLoading: Boolean = false,
     errorMessage: String? = null,
 ) {
     val typography = AppTypography()
+    var nome by remember { mutableStateOf("") }
     var cpf by remember { mutableStateOf("") }
     var email by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
@@ -129,6 +130,7 @@ fun FirstAccessPasswordScreen(
         onAction = {
             validationMessage =
                 when {
+                    nome.isBlank() -> "Informe seu nome completo."
                     cpf.length != 11 -> "Informe os 11 dígitos do CPF cadastrado."
                     email.isBlank() -> "Informe o e-mail cadastrado."
                     password.length < 6 -> "A senha deve ter no mínimo 6 caracteres."
@@ -137,7 +139,7 @@ fun FirstAccessPasswordScreen(
                 }
             if (validationMessage == null) {
                 dismissBackendError = false
-                onSubmit(cpf, email, password)
+                onSubmit(nome.trim(), cpf, email, password)
             }
         },
     ) {
@@ -145,6 +147,19 @@ fun FirstAccessPasswordScreen(
             text = "Login: $login",
             color = GreenPrimary,
             style = typography.bodyMedium,
+        )
+        Spacer(Modifier.height(12.dp))
+        FirstAccessField(
+            label = "Nome completo",
+            value = nome,
+            onValueChange = {
+                nome = it
+                validationMessage = null
+                dismissBackendError = true
+            },
+            placeholder = "Como está no seu cadastro",
+            keyboardType = KeyboardType.Text,
+            isLoading = isLoading,
         )
         Spacer(Modifier.height(12.dp))
         FirstAccessField(

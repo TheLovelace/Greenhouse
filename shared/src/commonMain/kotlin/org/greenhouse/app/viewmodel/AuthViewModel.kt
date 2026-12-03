@@ -74,6 +74,7 @@ class AuthViewModel(
 
     fun definirSenhaPrimeiroAcesso(
         login: String,
+        nome: String,
         cpf: String,
         email: String,
         novaSenha: String,
@@ -84,7 +85,7 @@ class AuthViewModel(
         errorMessage = null
         viewModelScope.launch {
             try {
-                repositorio.definirSenhaPrimeiroAcesso(login, cpf, email, novaSenha)
+                repositorio.definirSenhaPrimeiroAcesso(login, nome, cpf, email, novaSenha)
                 onSuccess()
             } catch (exception: CancellationException) {
                 throw exception

@@ -47,6 +47,7 @@ class AuthRepositorioRemoto(
 
     suspend fun definirSenhaPrimeiroAcesso(
         login: String,
+        nome: String,
         cpf: String,
         email: String,
         novaSenha: String,
@@ -56,6 +57,7 @@ class AuthRepositorioRemoto(
             setBody(
                 FirstAccessRequest(
                     login = loginIdFrom(login),
+                    nome = nome.trim(),
                     cpf = cpf,
                     email = email.trim(),
                     novaSenha = novaSenha,
@@ -91,6 +93,7 @@ private data class FirstAccessCheckRequest(
 @Serializable
 private data class FirstAccessRequest(
     val login: String,
+    val nome: String,
     val cpf: String,
     val email: String,
     val novaSenha: String,

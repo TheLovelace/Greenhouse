@@ -147,6 +147,13 @@ class AuthService(
             throw NotFoundException(FIRST_ACCESS_VALIDATION_ERROR)
         }
 
+        if (request.nome != null) {
+            val nomeCadastrado = usuarioRepository.buscarNomeFuncionario(usuario.id!!)
+            if (nomeCadastrado == null || normalizarNome(nomeCadastrado) != normalizarNome(request.nome)) {
+                throw NotFoundException(FIRST_ACCESS_VALIDATION_ERROR)
+            }
+        }
+
         if (!usuario.ativo) {
             throw BadRequestException("Este usuário está inativo")
         }
@@ -163,6 +170,8 @@ class AuthService(
             throw BadRequestException("Não foi possível redefinir a senha")
         }
     }
+
+    private fun normalizarNome(nome: String): String = nome.trim().replace(Regex("\\s+"), " ").lowercase()
 
     private fun criarRefreshToken(usuarioId: Long): String {
         val rawToken = gerarTokenAleatorio()
@@ -222,6 +231,7 @@ data class PrimeiroAcessoRequest(
     val email: String,
     val novaSenha: String,
     val login: String? = null,
+    val nome: String? = null,
 )
 
 data class TokenResponse(

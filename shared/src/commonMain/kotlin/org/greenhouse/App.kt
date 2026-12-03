@@ -213,9 +213,10 @@ fun App(
                             authViewModel.clearError()
                             entryScreen = AppEntryScreen.FIRST_ACCESS_LOGIN
                         },
-                        onSubmit = { cpf, email, password ->
+                        onSubmit = { nome, cpf, email, password ->
                             authViewModel.definirSenhaPrimeiroAcesso(
                                 login = firstAccessLogin,
+                                nome = nome,
                                 cpf = cpf,
                                 email = email,
                                 novaSenha = password,
