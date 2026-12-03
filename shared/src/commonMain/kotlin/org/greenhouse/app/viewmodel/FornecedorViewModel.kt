@@ -6,6 +6,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import androidx.navigation3.runtime.NavBackStack
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -17,6 +18,7 @@ import org.greenhouse.app.model.Fornecedor
 import org.greenhouse.app.model.FornecedorRequest
 import org.greenhouse.app.repository.FornecedorRepositorioRemoto
 import org.greenhouse.app.repository.mensagemDeErro
+import org.greenhouse.ui.navigation.FornecedorRotas
 import org.greenhouse.ui.screens.fornecedor.model.FornecedorCadastroData
 import org.greenhouse.ui.screens.fornecedor.model.FornecedorCadastroForm
 import org.greenhouse.ui.screens.fornecedor.validation.formatarCnpj
@@ -28,10 +30,11 @@ class FornecedorViewModel(
 ) : ViewModel() {
     private val _lista = MutableStateFlow<List<Fornecedor>>(emptyList())
     val lista = _lista.asStateFlow()
+    val backStack = NavBackStack<FornecedorRotas>(FornecedorRotas.listagem)
+    val exibindoFormulario: Boolean
+        get() = backStack.last() is FornecedorRotas.formulario
 
     var fornecedorEmEdicao by mutableStateOf<Fornecedor?>(null)
-        private set
-    var exibindoFormulario by mutableStateOf(false)
         private set
     var isCarregando by mutableStateOf(false)
         private set
@@ -89,7 +92,7 @@ class FornecedorViewModel(
         fornecedorEmEdicao = null
         limparCampos()
         limparErro()
-        exibindoFormulario = true
+        irParaFormulario()
     }
 
     fun editar(id: Long) {
@@ -105,8 +108,13 @@ class FornecedorViewModel(
             prazoMedioEntregaDias.value = fornecedor.prazoMedioEntregaDias?.toString().orEmpty()
             ativo.value = fornecedor.ativo
             erros.value = emptyMap()
-            exibindoFormulario = true
+            irParaFormulario(fornecedor.id)
         }
+    }
+
+    private fun irParaFormulario(fornecedorId: Long? = null) {
+        backStack.clear()
+        backStack.add(FornecedorRotas.formulario(fornecedorId))
     }
 
     fun voltarParaListagem() {
@@ -118,7 +126,8 @@ class FornecedorViewModel(
         fornecedorEmEdicao = null
         limparCampos()
         limparErro()
-        exibindoFormulario = false
+        backStack.clear()
+        backStack.add(FornecedorRotas.listagem)
     }
 
     fun limparErro() {

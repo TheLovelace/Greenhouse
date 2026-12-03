@@ -95,6 +95,8 @@ fun CadastroListagem(
     rotuloAcaoDestrutiva: String = "Inativar",
     mostrarAcaoDestrutiva: (CadastroListagemItem) -> Boolean = { it.ativo },
     embedded: Boolean = false,
+    onConsultar: ((Long) -> Unit)? = null,
+    mostrarAcaoPrincipal: (CadastroListagemItem) -> Boolean = { true },
 ) {
     val typography = AppTypography()
     var busca by remember { mutableStateOf("") }
@@ -241,6 +243,8 @@ fun CadastroListagem(
                                 iconeAcaoPrincipal = iconeAcaoPrincipal,
                                 rotuloAcaoDestrutiva = rotuloAcaoDestrutiva,
                                 mostrarAcaoDestrutiva = mostrarAcaoDestrutiva(registro),
+                                onConsultar = onConsultar?.let { consultar -> { consultar(registro.id) } },
+                                mostrarAcaoPrincipal = mostrarAcaoPrincipal(registro),
                             )
                         }
                     }
@@ -327,6 +331,8 @@ private fun CadastroRegistroCard(
     iconeAcaoPrincipal: DrawableResource,
     rotuloAcaoDestrutiva: String,
     mostrarAcaoDestrutiva: Boolean,
+    onConsultar: (() -> Unit)?,
+    mostrarAcaoPrincipal: Boolean,
 ) {
     val typography = AppTypography()
     Card(
@@ -369,23 +375,34 @@ private fun CadastroRegistroCard(
                 modifier = Modifier.align(Alignment.End),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                OutlinedButton(
-                    onClick = onEdit,
-                    enabled = !isProcessando,
-                    shape = RoundedCornerShape(14.dp),
-                    border = BorderStroke(1.dp, GreenPrimary),
-                ) {
-                    Image(
-                        painter = painterResource(iconeAcaoPrincipal),
-                        contentDescription = null,
-                        modifier = Modifier.size(18.dp),
-                    )
-                    Text(
-                        rotuloAcaoPrincipal,
-                        modifier = Modifier.padding(start = 6.dp),
-                        color = GreenPrimary,
-                        style = typography.labelLarge,
-                    )
+                if (onConsultar != null) {
+                    IconButton(onClick = onConsultar, enabled = !isProcessando) {
+                        Image(
+                            painter = painterResource(Res.drawable.icon_pesquisa),
+                            contentDescription = "Consultar",
+                            modifier = Modifier.size(24.dp),
+                        )
+                    }
+                }
+                if (mostrarAcaoPrincipal) {
+                    OutlinedButton(
+                        onClick = onEdit,
+                        enabled = !isProcessando,
+                        shape = RoundedCornerShape(14.dp),
+                        border = BorderStroke(1.dp, GreenPrimary),
+                    ) {
+                        Image(
+                            painter = painterResource(iconeAcaoPrincipal),
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp),
+                        )
+                        Text(
+                            rotuloAcaoPrincipal,
+                            modifier = Modifier.padding(start = 6.dp),
+                            color = GreenPrimary,
+                            style = typography.labelLarge,
+                        )
+                    }
                 }
                 if (mostrarAcaoDestrutiva) {
                     Button(

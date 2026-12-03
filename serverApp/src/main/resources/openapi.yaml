@@ -17,6 +17,8 @@ tags:
     description: Cadastro e consulta de descontos
   - name: Fornecedor
     description: Operações de cadastro e consulta de fornecedores
+  - name: Compra de Fornecedor
+    description: Registro, consulta e gerenciamento de compras de fornecedores
   - name: Forma de Pagamento
     description: Cadastro, consulta e gerenciamento de formas de pagamento
   - name: Estoque
@@ -54,6 +56,12 @@ paths:
     $ref: './openapi/fornecedor.yml#/paths/~1fornecedor'
   /fornecedor/{id}:
     $ref: './openapi/fornecedor.yml#/paths/~1fornecedor~1%7Bid%7D'
+  /compra-fornecedor:
+    $ref: './openapi/compra-fornecedor.yml#/paths/~1compra-fornecedor'
+  /compra-fornecedor/{id}:
+    $ref: './openapi/compra-fornecedor.yml#/paths/~1compra-fornecedor~1%7Bid%7D'
+  /compra-fornecedor/{id}/status:
+    $ref: './openapi/compra-fornecedor.yml#/paths/~1compra-fornecedor~1%7Bid%7D~1status'
   /forma-pagamento:
     $ref: './openapi/forma-pagamento.yml#/paths/~1forma-pagamento'
   /forma-pagamento/{id}:
@@ -109,6 +117,14 @@ components:
       $ref: './openapi/desconto.yml#/components/schemas/Desconto'
     Fornecedor:
       $ref: './openapi/fornecedor.yml#/components/schemas/Fornecedor'
+    CompraFornecedorResponse:
+      $ref: './openapi/compra-fornecedor.yml#/components/schemas/CompraFornecedorResponse'
+    CompraFornecedorCreateRequest:
+      $ref: './openapi/compra-fornecedor.yml#/components/schemas/CompraFornecedorCreateRequest'
+    CompraFornecedorUpdateRequest:
+      $ref: './openapi/compra-fornecedor.yml#/components/schemas/CompraFornecedorUpdateRequest'
+    AtualizarStatusCompraRequest:
+      $ref: './openapi/compra-fornecedor.yml#/components/schemas/AtualizarStatusCompraRequest'
     FormaPagamentoRequest:
       $ref: './openapi/forma-pagamento.yml#/components/schemas/FormaPagamentoRequest'
     FormaPagamentoResponse:

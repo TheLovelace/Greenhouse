@@ -6,6 +6,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import androidx.navigation3.runtime.NavBackStack
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -19,6 +20,7 @@ import org.greenhouse.app.model.CompraFornecedorUpdateRequest
 import org.greenhouse.app.model.CompraItemRequest
 import org.greenhouse.app.repository.CompraFornecedorRepositorioRemoto
 import org.greenhouse.app.repository.mensagemDeErro
+import org.greenhouse.ui.navigation.CompraFornecedorRotas
 import org.greenhouse.ui.screens.compraFornecedor.model.CompraFornecedorCadastroData
 import org.greenhouse.ui.screens.compraFornecedor.model.CompraFornecedorCadastroForm
 import org.greenhouse.ui.screens.compraFornecedor.model.CompraItemCadastroData
@@ -33,10 +35,11 @@ class CompraFornecedorViewModel(
 ) : ViewModel() {
     private val _lista = MutableStateFlow<List<CompraFornecedor>>(emptyList())
     val lista = _lista.asStateFlow()
+    val backStack = NavBackStack<CompraFornecedorRotas>(CompraFornecedorRotas.listagem)
+    val exibindoFormulario: Boolean
+        get() = backStack.last() is CompraFornecedorRotas.formulario
 
     var compraSelecionada by mutableStateOf<CompraFornecedor?>(null)
-        private set
-    var exibindoFormulario by mutableStateOf(false)
         private set
     var isCarregando by mutableStateOf(false)
         private set
@@ -94,20 +97,41 @@ class CompraFornecedorViewModel(
     }
 
     fun novo() {
+        if (isSalvando || backStack.last() != CompraFornecedorRotas.listagem) return
         compraSelecionada = null
         limparCampos()
         limparErro()
-        exibindoFormulario = true
+        backStack.add(CompraFornecedorRotas.formulario(null))
     }
 
     fun consultar(id: Long) {
+        if (backStack.last() != CompraFornecedorRotas.listagem) return
         executar("Não foi possível consultar a compra") {
-            compraSelecionada = repositorio.buscarPorId(id)
+            val compra = repositorio.buscarPorId(id)
+            compraSelecionada = compra
+            backStack.add(CompraFornecedorRotas.detalhes(compra.id))
         }
     }
 
     fun editar() {
-        val compra = compraSelecionada ?: return
+        if (isSalvando || backStack.last() !is CompraFornecedorRotas.detalhes) return
+        compraSelecionada?.let(::abrirEdicao)
+    }
+
+    fun editar(id: Long) {
+        if (backStack.last() != CompraFornecedorRotas.listagem) return
+        executar("Não foi possível consultar a compra") {
+            abrirEdicao(repositorio.buscarPorId(id))
+        }
+    }
+
+    private fun abrirEdicao(compra: CompraFornecedor) {
+        if (compra.status != StatusCompraCadastro.PEDIDA) {
+            carregar()
+            mensagemErro = "Somente compras pedidas podem ser editadas."
+            return
+        }
+        compraSelecionada = compra
         id.value = compra.id.toString()
         funcionarioId.value = compra.funcionarioId.toString()
         fornecedorId.value = compra.fornecedorId.toString()
@@ -124,14 +148,15 @@ class CompraFornecedorViewModel(
             }
         erros.value = emptyMap()
         limparErro()
-        exibindoFormulario = true
+        backStack.add(CompraFornecedorRotas.formulario(compra.id))
     }
 
     fun voltarDoFormulario() {
-        if (isSalvando) return
+        if (isSalvando || !exibindoFormulario) return
         limparCampos()
         limparErro()
-        exibindoFormulario = false
+        backStack.removeAt(backStack.lastIndex)
+        if (backStack.last() == CompraFornecedorRotas.listagem) compraSelecionada = null
     }
 
     fun voltarParaListagem() {
@@ -144,7 +169,8 @@ class CompraFornecedorViewModel(
         compraSelecionada = null
         limparCampos()
         limparErro()
-        exibindoFormulario = false
+        backStack.clear()
+        backStack.add(CompraFornecedorRotas.listagem)
     }
 
     fun limparErro() {

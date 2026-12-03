@@ -8,12 +8,12 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -33,8 +33,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import androidx.navigation3.runtime.NavKey
+import androidx.navigation3.runtime.entryProvider
+import androidx.navigation3.ui.NavDisplay
 import greenhouse.shared.generated.resources.Res
-import greenhouse.shared.generated.resources.icon_pesquisa
 import greenhouse.shared.generated.resources.icon_voltar
 import org.greenhouse.app.model.CompraFornecedor
 import org.greenhouse.app.viewmodel.CompraFornecedorViewModel
@@ -42,6 +44,7 @@ import org.greenhouse.ui.components.CadastroConfirmacao
 import org.greenhouse.ui.components.CadastroListagem
 import org.greenhouse.ui.components.CadastroListagemItem
 import org.greenhouse.ui.components.ToastNotificationType
+import org.greenhouse.ui.navigation.CompraFornecedorRotas
 import org.greenhouse.ui.screens.compraFornecedor.model.CompraFornecedorCadastroData
 import org.greenhouse.ui.screens.compraFornecedor.model.StatusCompraCadastro
 import org.greenhouse.ui.theme.AppTypography
@@ -63,73 +66,84 @@ fun CompraFornecedorGestaoScreen(
     embedded: Boolean = false,
 ) {
     val compras by viewModel.lista.collectAsState()
-    val compra = viewModel.compraSelecionada
     LaunchedEffect(viewModel) {
         viewModel.carregar()
     }
 
-    when {
-        viewModel.exibindoFormulario -> {
-            CompraFornecedorCadastro(
-                viewModel = viewModel,
-                onBack = viewModel::voltarDoFormulario,
-                onSave = {
-                    viewModel.gravar { mensagem, dados ->
-                        onShowToast(mensagem, ToastNotificationType.SUCCESS)
-                        onAfterSave(dados)
-                    }
-                },
-                embedded = embedded,
-            )
-        }
-        compra != null -> {
-            CompraFornecedorDetalhes(
-                compra = compra,
-                isProcessando = viewModel.isSalvando,
-                mensagemErro = viewModel.mensagemErro,
-                onBack = viewModel::voltarParaListagem,
-                onEdit = viewModel::editar,
-                embedded = embedded,
-                onAtualizarStatus = { status ->
-                    viewModel.atualizarStatus(status) { atualizado ->
-                        if (atualizado == StatusCompraCadastro.RECEBIDA) {
-                            onShowToast("Recebimento confirmado.", ToastNotificationType.SUCCESS)
-                        } else {
-                            onShowToast("Compra cancelada com sucesso.", ToastNotificationType.DESTRUCTIVE)
-                        }
-                    }
-                },
-            )
-        }
-        else -> {
-            CadastroListagem(
-                titulo = "Compras de fornecedores",
-                registros = compras.map(CompraFornecedor::toListagemItem),
-                placeholderBusca = "Buscar por observação",
-                mensagemListaVazia = "Nenhuma compra encontrada.",
-                mensagemInativacao = { "Deseja excluir a compra #${it.id}?" },
-                isCarregando = viewModel.isCarregando,
-                isProcessando = viewModel.isSalvando || viewModel.isCarregando,
-                mensagemErro = viewModel.mensagemErro,
-                onRetry = viewModel::carregar,
-                onBack = { if (!viewModel.isSalvando) onBack() },
-                onCreate = viewModel::novo,
-                onEdit = viewModel::consultar,
-                onDeactivate = { id ->
-                    viewModel.excluir(id) { mensagem ->
-                        onShowToast(mensagem, ToastNotificationType.DESTRUCTIVE)
-                    }
-                },
-                buscaRemota = viewModel.busca,
-                onBuscaRemota = viewModel::pesquisar,
-                filtrosStatus = mapOf("Pedidas" to "Pedida", "Recebidas" to "Recebida", "Canceladas" to "Cancelada"),
-                rotuloAcaoPrincipal = "Consultar",
-                iconeAcaoPrincipal = Res.drawable.icon_pesquisa,
-                rotuloAcaoDestrutiva = "Excluir",
-                embedded = embedded,
-            )
-        }
-    }
+    NavDisplay(
+        backStack = viewModel.backStack,
+        onBack = {
+            when (viewModel.backStack.last()) {
+                is CompraFornecedorRotas.formulario -> viewModel.voltarDoFormulario()
+                is CompraFornecedorRotas.detalhes -> viewModel.voltarParaListagem()
+                CompraFornecedorRotas.listagem -> if (!viewModel.isSalvando) onBack()
+            }
+        },
+        entryProvider =
+            entryProvider<NavKey> {
+                entry<CompraFornecedorRotas.formulario> {
+                    CompraFornecedorCadastro(
+                        viewModel = viewModel,
+                        onBack = viewModel::voltarDoFormulario,
+                        onSave = {
+                            viewModel.gravar { mensagem, dados ->
+                                onShowToast(mensagem, ToastNotificationType.SUCCESS)
+                                onAfterSave(dados)
+                            }
+                        },
+                        embedded = embedded,
+                    )
+                }
+                entry<CompraFornecedorRotas.detalhes> { rota ->
+                    val compra = viewModel.compraSelecionada?.takeIf { it.id == rota.compraId } ?: return@entry
+                    CompraFornecedorDetalhes(
+                        compra = compra,
+                        isProcessando = viewModel.isSalvando,
+                        mensagemErro = viewModel.mensagemErro,
+                        onBack = viewModel::voltarParaListagem,
+                        onEdit = viewModel::editar,
+                        embedded = embedded,
+                        onAtualizarStatus = { status ->
+                            viewModel.atualizarStatus(status) { atualizado ->
+                                if (atualizado == StatusCompraCadastro.RECEBIDA) {
+                                    onShowToast("Recebimento confirmado.", ToastNotificationType.SUCCESS)
+                                } else {
+                                    onShowToast("Compra cancelada com sucesso.", ToastNotificationType.DESTRUCTIVE)
+                                }
+                            }
+                        },
+                    )
+                }
+                entry<CompraFornecedorRotas.listagem> {
+                    CadastroListagem(
+                        titulo = "Compras de fornecedores",
+                        registros = compras.map(CompraFornecedor::toListagemItem),
+                        placeholderBusca = "Buscar por observação",
+                        mensagemListaVazia = "Nenhuma compra encontrada.",
+                        mensagemInativacao = { "Deseja excluir a compra #${it.id}?" },
+                        isCarregando = viewModel.isCarregando,
+                        isProcessando = viewModel.isSalvando || viewModel.isCarregando,
+                        mensagemErro = viewModel.mensagemErro,
+                        onRetry = viewModel::carregar,
+                        onBack = { if (!viewModel.isSalvando) onBack() },
+                        onCreate = viewModel::novo,
+                        onEdit = viewModel::editar,
+                        onDeactivate = { id ->
+                            viewModel.excluir(id) { mensagem ->
+                                onShowToast(mensagem, ToastNotificationType.DESTRUCTIVE)
+                            }
+                        },
+                        buscaRemota = viewModel.busca,
+                        onBuscaRemota = viewModel::pesquisar,
+                        filtrosStatus = mapOf("Pedidas" to "Pedida", "Recebidas" to "Recebida", "Canceladas" to "Cancelada"),
+                        rotuloAcaoDestrutiva = "Excluir",
+                        embedded = embedded,
+                        onConsultar = viewModel::consultar,
+                        mostrarAcaoPrincipal = { it.ativo },
+                    )
+                }
+            },
+    )
 }
 
 @Composable
