@@ -1,3 +1,25 @@
+# Greenhouse - IoT
+
+- **Projeto:** Greenhouse
+- **Grupo:** Lovelace
+- **Repositório:** https://github.com/TheLovelace/Greenhouse
+- **Projeto no Wokwi:** https://wokwi.com/projects/480619363426077697
+- **Documentação geral:** [README (raiz do repositório)](../README.md)
+
+[![Demonstração Greenhouse](https://img.shields.io/badge/DEMONSTRAÇÃO-ASSISTIR%20VÍDEO-2E7D32?style=for-the-badge&logo=youtube&logoColor=white)](https://youtu.be/-uFIPkfv35Q)
+[![Plano de Testes](https://img.shields.io/badge/PLANO%20DE%20TESTES-ASSISTIR%20VÍDEO-2E7D32?style=for-the-badge&logo=youtube&logoColor=white)](https://youtu.be/B6qbX6iOMUo)
+
+## Integrantes e responsabilidades
+
+| Integrante | RA | Bloco | Entidades/CRUDs sob responsabilidade | GitHub |
+|---|---|---|---|---|
+| Amanda Brito | 1111392411036 | Plantas/IoT | Espécie e configuração de Alertas | [GitHub](https://github.com/Amanda-Brit0) |
+| Anahi Mamani | 1111392411027 | Compras | Fornecedor e Compra | [GitHub](https://github.com/AnahiMamani) |
+| Débora Carvalho | 1111392411046 | Estoque/Comercial | Estoque e Desconto | [GitHub](https://github.com/Debora-Carvalho) |
+| Isabella Gonçalves | 1111392411043 | Catálogo | Categoria e Produto | [GitHub](https://github.com/IsabellaSGoncalves) |
+| Julia Bongiovani | 1111392411028 | Vendas | Cliente e Pedido | [GitHub](https://github.com/BONJIU) |
+| Luna Leão | 1111392421043 | Acesso | Funcionário, Forma de pagamento, Autenticação | [GitHub](https://github.com/LunaLeao) |
+
 # ESP32 da estufa 1
 
 O ESP32 inicia o monitoramento ao ligar. A cada três segundos, lê o DHT11 e a entrada analógica de solo, atualiza o OLED e os indicadores locais e, quando conectado, envia a leitura para `greenhouse/estufa1/leitura`. O backend Kotlin recebe a mensagem e registra a hora de recebimento.
@@ -80,3 +102,10 @@ arduino-cli compile --fqbn esp32:esp32:esp32 firmware/sketch_greenhouse
 | Erro de autenticação ou desconexão ao publicar | Credenciais locais, status do cluster, permissão de publicação no tópico exato e IDs de cliente distintos. |
 | Web Client recebe, mas o banco fica sem leitura | Procure o log de assinatura e eventuais descartes. Confira se o backend usa o mesmo cluster e o banco esperado, se o dispositivo está ativo e se os dois valores de calibração são distintos. Reinicie o backend após ativar um dispositivo. |
 | Leitura persistida sem e-mail | Confira os limites da espécie, os parâmetros monitorados pelo alerta, o SMTP e os logs de notificação. |
+
+
+## Licença
+
+O Greenhouse é um projeto proprietário disponibilizado publicamente para fins de estudo, consulta e avaliação de portfólio. Seu código-fonte e demais materiais não podem ser utilizados comercialmente, modificados ou redistribuídos sem autorização prévia. Para mais informações, veja [LICENSE](../LICENSE).
+
+Desenvolvido por Amanda, Anahi, Débora, Isabella, Julia e Luna. Todos os direitos reservados. © 2026 Lovelace.

@@ -10,6 +10,7 @@
 - **Projeto:** Greenhouse
 - **Grupo:** Lovelace
 - **Repositório do Github:** https://github.com/TheLovelace/Greenhouse
+- **Projeto no Wokwi (IoT):** https://wokwi.com/projects/480619363426077697
 
 [![Demonstração Greenhouse](https://img.shields.io/badge/DEMONSTRAÇÃO-ASSISTIR%20VÍDEO-2E7D32?style=for-the-badge&logo=youtube&logoColor=white)](https://youtu.be/-uFIPkfv35Q)
 [![Plano de Testes](https://img.shields.io/badge/PLANO%20DE%20TESTES-ASSISTIR%20VÍDEO-2E7D32?style=for-the-badge&logo=youtube&logoColor=white)](https://youtu.be/B6qbX6iOMUo)
