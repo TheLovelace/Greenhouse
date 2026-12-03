@@ -1,5 +1,6 @@
 package org.greenhouse.unit.service
 
+import org.greenhouse.adapter.AuthenticationException
 import org.greenhouse.adapter.NotFoundException
 import org.greenhouse.mapper.UsuarioMapper
 import org.greenhouse.model.Usuario
@@ -11,11 +12,14 @@ import org.greenhouse.service.PrimeiroAcessoRequest
 import org.greenhouse.service.ValidarPrimeiroAcessoRequest
 import org.junit.jupiter.api.Assertions.assertDoesNotThrow
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertThrows
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.extension.ExtendWith
 import org.mockito.InjectMocks
 import org.mockito.Mock
+import org.mockito.Mockito.any
 import org.mockito.Mockito.anyString
 import org.mockito.Mockito.never
 import org.mockito.Mockito.verify
@@ -23,7 +27,10 @@ import org.mockito.Mockito.`when`
 import org.mockito.Spy
 import org.mockito.junit.jupiter.MockitoExtension
 import org.springframework.security.authentication.AuthenticationManager
+import org.springframework.security.authentication.BadCredentialsException
+import org.springframework.security.core.Authentication
 import org.springframework.security.crypto.password.PasswordEncoder
+import org.springframework.transaction.annotation.Transactional
 
 @ExtendWith(MockitoExtension::class)
 class AuthFirstAccessTest {
@@ -78,6 +85,35 @@ class AuthFirstAccessTest {
         assertEquals(login, result.login)
         assertEquals(3600, result.expiresInSeconds)
         assertEquals(null, result.refreshToken)
+    }
+
+    @Test
+    fun `falha na autenticacao apos definir senha nao gera token`() {
+        `when`(usuarioRepository.buscarPorCpfEEmail(cpf, email)).thenReturn(usuario())
+        `when`(usuarioRepository.concluirPrimeiroAcesso(7L, "hash-novo")).thenReturn(true)
+        `when`(passwordEncoder.encode("senha-nova")).thenReturn("hash-novo")
+        `when`(usuarioRepository.buscarPorLogin(login)).thenReturn(usuario(primeiroAcessoFeito = true))
+        `when`(authenticationManager.authenticate(any(Authentication::class.java)))
+            .thenThrow(BadCredentialsException("falhou"))
+
+        assertThrows(AuthenticationException::class.java) {
+            service.primeiroAcesso(PrimeiroAcessoRequest(cpf = cpf, email = email, novaSenha = "senha-nova", login = login))
+        }
+        verify(jwtService, never()).gerarToken(anyString() ?: "", anyString() ?: "")
+    }
+
+    @Test
+    fun `primeiro acesso desfaz a senha gravada se qualquer excecao ocorrer`() {
+        val transacional =
+            AuthService::class.java
+                .getMethod("primeiroAcesso", PrimeiroAcessoRequest::class.java)
+                .getAnnotation(Transactional::class.java)
+
+        assertNotNull(transacional, "primeiroAcesso precisa ser @Transactional")
+        assertTrue(
+            transacional.rollbackFor.contains(Exception::class),
+            "AppException é checada; sem rollbackFor = Exception a senha não seria desfeita",
+        )
     }
 
     @Test

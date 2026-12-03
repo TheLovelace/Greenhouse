@@ -131,6 +131,7 @@ class AuthService(
         }
     }
 
+    @Transactional(rollbackFor = [Exception::class])
     fun primeiroAcesso(request: PrimeiroAcessoRequest): TokenResponse {
         if (request.novaSenha.length < MIN_PASSWORD_LENGTH) {
             throw BadRequestException("A nova senha deve ter no mínimo 6 caracteres")
