@@ -82,7 +82,7 @@ class AuthRouteSecurityTest : SpringBootWebTest() {
         Mockito.doNothing()
             .`when`(authService)
             .validarPrimeiroAcesso(Mockito.any(ValidarPrimeiroAcessoRequest::class.java) ?: ValidarPrimeiroAcessoRequest(""))
-        Mockito.doNothing()
+        Mockito.doReturn(TokenResponse(token = "registered-token", perfil = "FUNCIONARIO", login = "novo"))
             .`when`(authService)
             .primeiroAcesso(Mockito.any(PrimeiroAcessoRequest::class.java) ?: PrimeiroAcessoRequest("", "", ""))
         Mockito.doReturn(
@@ -109,7 +109,9 @@ class AuthRouteSecurityTest : SpringBootWebTest() {
                 post("/api/register")
                     .contentType(MediaType.APPLICATION_JSON)
                     .content(signupBody),
-            ).andReturn().response.status
+            )
+                .andExpect(content().json("""{"token":"registered-token","perfil":"FUNCIONARIO","login":"novo"}"""))
+                .andReturn().response.status
         val firstAccessCheckStatus =
             mockMvc.perform(
                 post("/api/auth/first-access/check")
@@ -140,7 +142,7 @@ class AuthRouteSecurityTest : SpringBootWebTest() {
             ).andReturn().response.status
 
         assertEquals(200, loginStatus)
-        assertEquals(204, registerStatus)
+        assertEquals(200, registerStatus)
         assertEquals(204, firstAccessCheckStatus)
         assertEquals(200, refreshStatus)
         assertEquals(401, oldSigninStatus)

@@ -30,8 +30,8 @@ paths:
     post:
       tags:
         - Acesso
-      summary: Definir senha no primeiro acesso
-      description: Valida CPF e e-mail do funcionário; quando o login é enviado, também confirma que corresponde aos mesmos dados. Armazena a senha com BCrypt e conclui o primeiro acesso. A senha deve ter no mínimo 6 caracteres e no máximo 72 bytes em UTF-8; senhas maiores são rejeitadas sem truncamento.
+      summary: Definir senha e autenticar no primeiro acesso
+      description: Valida CPF e e-mail do funcionário; quando o login é enviado, também confirma que corresponde aos mesmos dados. Armazena a senha com BCrypt, autentica a nova credencial e retorna um JWT. A senha deve ter no mínimo 6 caracteres e no máximo 72 bytes em UTF-8; senhas maiores são rejeitadas sem truncamento.
       security: []
       requestBody:
         required: true
@@ -40,8 +40,12 @@ paths:
             schema:
               $ref: '#/components/schemas/PrimeiroAcessoRequest'
       responses:
-        '204':
-          description: Senha redefinida com sucesso (sem corpo de resposta)
+        '200':
+          description: Primeiro acesso concluído e autenticação bem-sucedida
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TokenResponse'
         '400':
           description: Dados de validação incorretos ou erro de formatação
           content:

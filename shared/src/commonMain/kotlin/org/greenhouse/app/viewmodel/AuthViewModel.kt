@@ -85,7 +85,8 @@ class AuthViewModel(
         errorMessage = null
         viewModelScope.launch {
             try {
-                repositorio.definirSenhaPrimeiroAcesso(login, nome, cpf, email, novaSenha)
+                val session = repositorio.definirSenhaPrimeiroAcesso(login, nome, cpf, email, novaSenha)
+                AuthSessionManager.startSession(session, rememberDevice = false)
                 onSuccess()
             } catch (exception: CancellationException) {
                 throw exception

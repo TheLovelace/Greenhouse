@@ -4,6 +4,7 @@ import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.mutableStateOf
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import androidx.navigation3.runtime.NavBackStack
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -13,6 +14,7 @@ import org.greenhouse.app.model.Funcionario
 import org.greenhouse.app.model.FuncionarioRequest
 import org.greenhouse.app.repository.FuncionarioRepositorioRemoto
 import org.greenhouse.app.repository.mensagemDeErro
+import org.greenhouse.ui.navigation.FuncionarioRotas
 import org.greenhouse.ui.screens.funcionario.model.FuncionarioCadastroData
 import org.greenhouse.ui.screens.funcionario.model.FuncionarioCadastroForm
 import org.greenhouse.ui.screens.funcionario.validation.toFuncionarioCadastroDataOrNull
@@ -25,7 +27,6 @@ class FuncionarioViewModel(
     val lista: StateFlow<List<Funcionario>> = _lista.asStateFlow()
 
     var funcionarioEmEdicao: MutableState<Funcionario?> = mutableStateOf(null)
-    var exibindoFormulario: MutableState<Boolean> = mutableStateOf(false)
     var isCarregando: MutableState<Boolean> = mutableStateOf(false)
     var isSalvando: MutableState<Boolean> = mutableStateOf(false)
     var mensagemErro: MutableState<String?> = mutableStateOf(null)
@@ -37,6 +38,7 @@ class FuncionarioViewModel(
     var ativo: MutableState<Boolean> = mutableStateOf(true)
     var dataDeNascimento: MutableState<String> = mutableStateOf("")
     var erros: MutableState<Map<String, String>> = mutableStateOf(emptyMap())
+    val backStack = NavBackStack<FuncionarioRotas>(FuncionarioRotas.listagem)
 
     fun carregar() {
         if (isCarregando.value) return
@@ -59,7 +61,7 @@ class FuncionarioViewModel(
         funcionarioEmEdicao.value = null
         limparCampos()
         limparErro()
-        exibindoFormulario.value = true
+        irParaFormulario()
     }
 
     fun editar(funcionario: Funcionario) {
@@ -73,7 +75,7 @@ class FuncionarioViewModel(
         dataDeNascimento.value = funcionario.dataDeNascimento.orEmpty().substringBefore('T')
         erros.value = emptyMap()
         limparErro()
-        exibindoFormulario.value = true
+        irParaFormulario(funcionario.id)
     }
 
     fun voltarParaListagem() {
@@ -85,7 +87,7 @@ class FuncionarioViewModel(
         funcionarioEmEdicao.value = null
         limparCampos()
         limparErro()
-        exibindoFormulario.value = false
+        irParaListagem()
     }
 
     fun limparErro() {
@@ -147,19 +149,13 @@ class FuncionarioViewModel(
             isSalvando.value = true
             mensagemErro.value = null
             try {
-                val salvo =
-                    if (atual == null) {
-                        repositorio.salvar(request)
-                    } else {
-                        repositorio.atualizar(atual.id, request)
-                    }
-                _lista.value =
-                    if (atual == null) {
-                        _lista.value + salvo
-                    } else {
-                        _lista.value.map { if (it.id == salvo.id) salvo else it }
-                    }
+                if (atual == null) {
+                    repositorio.salvar(request)
+                } else {
+                    repositorio.atualizar(atual.id, request)
+                }
                 fecharFormulario()
+                recarregarDepoisDaAlteracao()
                 onSuccess(if (atual == null) "Funcionário cadastrado com sucesso." else "Funcionário atualizado com sucesso.")
             } catch (exception: CancellationException) {
                 throw exception
@@ -181,7 +177,7 @@ class FuncionarioViewModel(
             mensagemErro.value = null
             try {
                 repositorio.desativar(funcionario.id)
-                _lista.value = _lista.value.map { if (it.id == funcionario.id) it.copy(ativo = false) else it }
+                recarregarDepoisDaAlteracao()
                 onSuccess("Funcionário inativado; o acesso ao sistema foi bloqueado.")
             } catch (exception: CancellationException) {
                 throw exception
@@ -190,6 +186,31 @@ class FuncionarioViewModel(
             } finally {
                 isSalvando.value = false
             }
+        }
+    }
+
+    fun irParaFormulario(funcionarioId: Long? = null) {
+        backStack.clear()
+        backStack.add(FuncionarioRotas.formulario(funcionarioId))
+    }
+
+    fun irParaListagem() {
+        backStack.clear()
+        backStack.add(FuncionarioRotas.listagem)
+    }
+
+    private suspend fun recarregarDepoisDaAlteracao() {
+        isCarregando.value = true
+        try {
+            _lista.value = repositorio.listar()
+            mensagemErro.value = null
+        } catch (exception: CancellationException) {
+            throw exception
+        } catch (exception: Exception) {
+            mensagemErro.value =
+                mensagemDeErro(exception, "A operação foi concluída, mas não foi possível atualizar a lista de funcionários")
+        } finally {
+            isCarregando.value = false
         }
     }
 }

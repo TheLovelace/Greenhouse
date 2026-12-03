@@ -16,7 +16,6 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertAll
-import org.junit.jupiter.api.assertDoesNotThrow
 import org.junit.jupiter.api.extension.ExtendWith
 import org.mockito.InjectMocks
 import org.mockito.Mock
@@ -162,10 +161,19 @@ class AuthServiceTest {
         usuarioDoPrimeiroAcesso(usuario(primeiroAcessoFeito = false))
         `when`(passwordEncoder.encode(senha)).thenReturn("hash-novo")
         `when`(usuarioRepository.concluirPrimeiroAcesso(idDoUsuario, "hash-novo")).thenReturn(true)
+        usuarioCadastrado(usuario(primeiroAcessoFeito = true))
+        `when`(jwtService.gerarToken(login, "FUNCIONARIO")).thenReturn("token-jwt")
 
-        assertDoesNotThrow("primeiro acesso válido é concluído") { service.primeiroAcesso(primeiroAcesso()) }
+        val resultado = service.primeiroAcesso(primeiroAcesso())
 
         verify(usuarioRepository).concluirPrimeiroAcesso(idDoUsuario, "hash-novo")
+        verify(authenticationManager).authenticate(any(Authentication::class.java))
+        assertAll(
+            "o primeiro acesso autentica e retorna a sessão",
+            { assertEquals("token-jwt", resultado.token) },
+            { assertEquals("FUNCIONARIO", resultado.perfil) },
+            { assertEquals(login, resultado.login) },
+        )
     }
 
     // CT07 - Análise de valor limite: senha com 5 caracteres fica abaixo do mínimo de 6

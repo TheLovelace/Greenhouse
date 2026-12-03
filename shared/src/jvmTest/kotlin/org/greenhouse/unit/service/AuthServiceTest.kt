@@ -195,16 +195,32 @@ class AuthServiceTest {
             .`when`(usuarioRepository)
             .buscarPorCpfEEmail("12345678901", "user@example.com")
         var storedHash: String? = null
+        var primeiroAcessoFeito = false
         Mockito.doAnswer { invocation ->
             storedHash = invocation.getArgument(1)
+            primeiroAcessoFeito = true
             true
         }.`when`(usuarioRepository)
             .concluirPrimeiroAcesso(eq(7L), Mockito.anyString() ?: "")
+        Mockito.doAnswer {
+            usuarioMapper.toModel(
+                usuario(
+                    senhaHash = storedHash ?: "",
+                    primeiroAcessoFeito = primeiroAcessoFeito,
+                ),
+            )
+        }.`when`(usuarioRepository)
+            .buscarPorLogin("admin")
 
-        service.primeiroAcesso(PrimeiroAcessoRequest("12345678901", "user@example.com", "nova-senha", "admin"))
+        val result =
+            service.primeiroAcesso(
+                PrimeiroAcessoRequest("12345678901", "user@example.com", "nova-senha", "admin"),
+            )
 
         Mockito.verify(usuarioRepository).concluirPrimeiroAcesso(eq(7L), Mockito.anyString() ?: "")
         assertTrue(encoder.matches("nova-senha", storedHash ?: ""))
+        assertTrue(jwtService.validarToken(result.token))
+        assertTrue(result.perfil == "ADMIN")
     }
 
     @Test
@@ -224,11 +240,22 @@ class AuthServiceTest {
             .`when`(usuarioRepository)
             .buscarPorCpfEEmail("12345678901", "user@example.com")
         var storedHash: String? = null
+        var primeiroAcessoFeito = false
         Mockito.doAnswer { invocation ->
             storedHash = invocation.getArgument(1)
+            primeiroAcessoFeito = true
             true
         }.`when`(usuarioRepository)
             .concluirPrimeiroAcesso(eq(7L), Mockito.anyString() ?: "")
+        Mockito.doAnswer {
+            usuarioMapper.toModel(
+                usuario(
+                    senhaHash = storedHash ?: "",
+                    primeiroAcessoFeito = primeiroAcessoFeito,
+                ),
+            )
+        }.`when`(usuarioRepository)
+            .buscarPorLogin("admin")
 
         service.primeiroAcesso(PrimeiroAcessoRequest("12345678901", "user@example.com", senhaMultibyte, "admin"))
 

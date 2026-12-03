@@ -124,6 +124,26 @@ sealed interface PedidoRotas : NavKey {
     object listagem : PedidoRotas
 }
 
+sealed interface FuncionarioRotas : NavKey {
+    @Serializable
+    data class formulario(
+        val funcionarioId: Long?,
+    ) : FuncionarioRotas
+
+    @Serializable
+    object listagem : FuncionarioRotas
+}
+
+sealed interface FormaPagamentoRotas : NavKey {
+    @Serializable
+    data class formulario(
+        val formaPagamentoId: Long?,
+    ) : FormaPagamentoRotas
+
+    @Serializable
+    object listagem : FormaPagamentoRotas
+}
+
 sealed interface EspecieRotas : NavKey {
     @Serializable
     data class formulario(

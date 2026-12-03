@@ -131,7 +131,7 @@ class AuthService(
         }
     }
 
-    fun primeiroAcesso(request: PrimeiroAcessoRequest) {
+    fun primeiroAcesso(request: PrimeiroAcessoRequest): TokenResponse {
         if (request.novaSenha.length < MIN_PASSWORD_LENGTH) {
             throw BadRequestException("A nova senha deve ter no mínimo 6 caracteres")
         }
@@ -169,6 +169,24 @@ class AuthService(
         if (!sucesso) {
             throw BadRequestException("Não foi possível redefinir a senha")
         }
+
+        val usuarioAtualizado =
+            usuarioRepository.buscarPorLogin(usuario.login)
+                ?.let(usuarioMapper::toDto)
+                ?: throw ServerException("Não foi possível autenticar o funcionário após definir a senha")
+        autenticarComSpringSecurity(
+            LoginRequest(
+                login = usuarioAtualizado.login,
+                senhaHash = request.novaSenha,
+            ),
+        )
+
+        return TokenResponse(
+            token = jwtService.gerarToken(usuarioAtualizado.login, usuarioAtualizado.perfil),
+            perfil = usuarioAtualizado.perfil,
+            login = usuarioAtualizado.login,
+            expiresInSeconds = jwtService.accessTokenLifetimeSeconds,
+        )
     }
 
     private fun normalizarNome(nome: String): String = nome.trim().replace(Regex("\\s+"), " ").lowercase()
