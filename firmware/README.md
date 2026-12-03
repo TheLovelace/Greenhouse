@@ -6,9 +6,6 @@
 - **Projeto no Wokwi:** https://wokwi.com/projects/480619363426077697
 - **Documentação geral:** [README (raiz do repositório)](../README.md)
 
-[![Demonstração Greenhouse](https://img.shields.io/badge/DEMONSTRAÇÃO-ASSISTIR%20VÍDEO-2E7D32?style=for-the-badge&logo=youtube&logoColor=white)](https://youtu.be/-uFIPkfv35Q)
-[![Plano de Testes](https://img.shields.io/badge/PLANO%20DE%20TESTES-ASSISTIR%20VÍDEO-2E7D32?style=for-the-badge&logo=youtube&logoColor=white)](https://youtu.be/B6qbX6iOMUo)
-
 ## Integrantes e responsabilidades
 
 | Integrante | RA | Bloco | Entidades/CRUDs sob responsabilidade | GitHub |
@@ -19,6 +16,14 @@
 | Isabella Gonçalves | 1111392411043 | Catálogo | Categoria e Produto | [GitHub](https://github.com/IsabellaSGoncalves) |
 | Julia Bongiovani | 1111392411028 | Vendas | Cliente e Pedido | [GitHub](https://github.com/BONJIU) |
 | Luna Leão | 1111392421043 | Acesso | Funcionário, Forma de pagamento, Autenticação | [GitHub](https://github.com/LunaLeao) |
+
+### Demonstração em vídeo
+
+O vídeo de apresentação da aplicação está disponibilizado no YouTube:
+
+[![Demonstração Greenhouse 3min](https://img.shields.io/badge/DEMONSTRAÇÃO%203min-ASSISTIR%20VÍDEO-2E7D32?style=for-the-badge&logo=youtube&logoColor=white)](https://youtu.be/-uFIPkfv35Q)
+[![Demonstração Greenhouse 5min](https://img.shields.io/badge/DEMONSTRAÇÃO%205min-ASSISTIR%20VÍDEO-2E7D32?style=for-the-badge&logo=youtube&logoColor=white)](https://youtu.be/fpcPsd4fr4A)
+[![Plano de Testes](https://img.shields.io/badge/PLANO%20DE%20TESTES-ASSISTIR%20VÍDEO-2E7D32?style=for-the-badge&logo=youtube&logoColor=white)](https://youtu.be/B6qbX6iOMUo)
 
 # ESP32 da estufa 1
 
