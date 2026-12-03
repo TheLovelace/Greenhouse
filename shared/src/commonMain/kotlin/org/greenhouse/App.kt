@@ -139,20 +139,9 @@ fun App(
 
     var toastNotification by remember { mutableStateOf<ToastNotificationData?>(null) }
     var isCatalogoVisible by remember { mutableStateOf(false) }
-    var isAlertaCadastroVisible by remember { mutableStateOf(false) }
-    var isEspecieCadastroVisible by remember { mutableStateOf(false) }
 
     fun closeScreens() {
         isCatalogoVisible = false
-        isAlertaCadastroVisible = false
-        isEspecieCadastroVisible = false
-    var isClienteCadastroVisible by remember { mutableStateOf(false) }
-    var isPedidoCadastroVisible by remember { mutableStateOf(false) }
-
-    fun closeScreens() {
-        isCatalogoVisible = false
-        isClienteCadastroVisible = false
-        isPedidoCadastroVisible = false
     }
 
     fun openCatalogo(modulo: ModulosRotas) {
@@ -171,14 +160,10 @@ fun App(
             HomeDestination.FORNECEDORES -> openCatalogo(ModulosRotas.fornecedores)
             HomeDestination.FORMAS_PAGAMENTO -> openCatalogo(ModulosRotas.formasPagamento)
             HomeDestination.COMPRAS -> openCatalogo(ModulosRotas.compras)
-            HomeDestination.ALERTAS -> isAlertaCadastroVisible = true
-            HomeDestination.ESPECIES -> isEspecieCadastroVisible = true
-            HomeDestination.CLIENTES -> openCatalogo(ModulosRotas.clientes)
-            HomeDestination.PEDIDOS -> openCatalogo(ModulosRotas.pedidos)
             HomeDestination.ESPECIES -> openCatalogo(ModulosRotas.especies)
             HomeDestination.ALERTAS -> openCatalogo(ModulosRotas.alertas)
-            HomeDestination.CLIENTES -> isClienteCadastroVisible = true
-            HomeDestination.PEDIDOS -> isPedidoCadastroVisible = true
+            HomeDestination.CLIENTES -> openCatalogo(ModulosRotas.clientes)
+            HomeDestination.PEDIDOS -> openCatalogo(ModulosRotas.pedidos)
         }
     }
 
@@ -257,10 +242,10 @@ fun App(
                         fornecedorViewModel = fornecedorViewModel,
                         formaPagamentoViewModel = formaPagamentoViewModel,
                         compraFornecedorViewModel = compraFornecedorViewModel,
-                        clienteViewModel = clienteViewModel,
-                        pedidoViewModel = pedidoViewModel,
                         especieViewModel = especieViewModel,
                         alertaViewModel = alertaViewModel,
+                        clienteViewModel = clienteViewModel,
+                        pedidoViewModel = pedidoViewModel,
                         onShowToast = { message, type ->
                             toastNotification = ToastNotificationData(message, type)
                         },
@@ -269,28 +254,6 @@ fun App(
                         onSaveFormaPagamento = onSaveFormaPagamento,
                         onSaveCompraFornecedor = onSaveCompraFornecedor,
                         onVoltarHome = { isCatalogoVisible = false },
-                    )
-                }
-                isAlertaCadastroVisible -> {
-                    CadastrarAlertaIotScreen(
-                        onBackClick = { isAlertaCadastroVisible = false },
-                        onSalvarClick = { _, _, _, _, _, _, _, _ -> isAlertaCadastroVisible = false },
-                    )
-                }
-                isEspecieCadastroVisible -> {
-                    CadastrarEspecieScreen(
-                        onBackClick = { isEspecieCadastroVisible = false },
-                        onSalvarClick = { _ -> isEspecieCadastroVisible = false },
-                isClienteCadastroVisible -> {
-                    ClienteCadastro(
-                        onBack = { isClienteCadastroVisible = false },
-                        onSave = onSaveCliente,
-                    )
-                }
-                isPedidoCadastroVisible -> {
-                    PedidoCadastro(
-                        onBack = { isPedidoCadastroVisible = false },
-                        onSave = onSavePedido,
                     )
                 }
                 else ->

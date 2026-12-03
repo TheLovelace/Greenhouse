@@ -95,6 +95,8 @@ sealed interface PedidoRotas : NavKey {
 
     @Serializable
     object listagem : PedidoRotas
+}
+
 sealed interface EspecieRotas : NavKey {
     @Serializable
     data class formulario(

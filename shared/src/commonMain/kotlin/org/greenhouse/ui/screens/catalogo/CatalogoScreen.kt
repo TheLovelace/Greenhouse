@@ -301,6 +301,8 @@ fun CatalogoScreen(
                     }
                     ItemGaveta("Pedidos", Res.drawable.icon_pedido, emPedidos) {
                         principalViewModel.abrirModulo(ModulosRotas.pedidos)
+                        scope.launch { drawerState.close() }
+                    }
                     ItemGaveta("Especies", Res.drawable.icon_especie, emEspecies) {
                         principalViewModel.abrirModulo(ModulosRotas.especies)
                         scope.launch { drawerState.close() }
@@ -438,6 +440,7 @@ fun CatalogoScreen(
                                 viewModel = pedidoViewModel,
                                 onShowToast = onShowToast,
                             )
+                        }
                         entry<ModulosRotas.especies> {
                             EspeciesScreen(padding = paddingIt, viewModel = especieViewModel, onShowToast = onShowToast)
                         }
@@ -571,13 +574,6 @@ private fun ClientesScreen(
     val clientes by viewModel.lista.collectAsState()
     LaunchedEffect(Unit) { viewModel.carregar() }
 
-private fun EspeciesScreen(
-    padding: PaddingValues,
-    viewModel: EspecieViewModel,
-    onShowToast: (String, ToastNotificationType) -> Unit,
-) {
-    val especies by viewModel.lista.collectAsState()
-    LaunchedEffect(Unit) { viewModel.carregar() }
     NavDisplay(
         backStack = viewModel.backStack,
         entryProvider =
@@ -607,6 +603,21 @@ private fun EspeciesScreen(
                     )
                 }
             },
+    )
+}
+
+@Composable
+private fun EspeciesScreen(
+    padding: PaddingValues,
+    viewModel: EspecieViewModel,
+    onShowToast: (String, ToastNotificationType) -> Unit,
+) {
+    val especies by viewModel.lista.collectAsState()
+    LaunchedEffect(Unit) { viewModel.carregar() }
+    NavDisplay(
+        backStack = viewModel.backStack,
+        entryProvider =
+            entryProvider<NavKey> {
             entry<EspecieRotas.listagem> {
                 EspecieLista(
                     especies = especies,
@@ -645,13 +656,6 @@ private fun PedidosScreen(
     val pedidos by viewModel.lista.collectAsState()
     LaunchedEffect(Unit) { viewModel.carregar() }
 
-private fun AlertasScreen(
-    padding: PaddingValues,
-    viewModel: AlertaViewModel,
-    onShowToast: (String, ToastNotificationType) -> Unit,
-) {
-    val alertas by viewModel.lista.collectAsState()
-    LaunchedEffect(Unit) { viewModel.carregar() }
     NavDisplay(
         backStack = viewModel.backStack,
         entryProvider =
@@ -670,6 +674,37 @@ private fun AlertasScreen(
                         onCancel = { pedido ->
                             viewModel.cancelar(pedido) { mensagem ->
                                 onShowToast(mensagem, ToastNotificationType.SUCCESS)
+                            }
+                        },
+                        padding = padding,
+                        embedded = true,
+                    )
+                }
+                entry<PedidoRotas.formulario> {
+                    PedidoEdicao(
+                        viewModel = viewModel,
+                        onBack = viewModel::irParaListagem,
+                        onSuccess = { mensagem -> onShowToast(mensagem, ToastNotificationType.SUCCESS) },
+                        padding = padding,
+                        embedded = true,
+                    )
+                }
+            },
+    )
+}
+
+@Composable
+private fun AlertasScreen(
+    padding: PaddingValues,
+    viewModel: AlertaViewModel,
+    onShowToast: (String, ToastNotificationType) -> Unit,
+) {
+    val alertas by viewModel.lista.collectAsState()
+    LaunchedEffect(Unit) { viewModel.carregar() }
+    NavDisplay(
+        backStack = viewModel.backStack,
+        entryProvider =
+            entryProvider<NavKey> {
                 entry<AlertaRotas.listagem> {
                     AlertaLista(
                         alertas = alertas,
@@ -693,8 +728,6 @@ private fun AlertasScreen(
                         embedded = true,
                     )
                 }
-                entry<PedidoRotas.formulario> {
-                    PedidoEdicao(
                 entry<AlertaRotas.formulario> {
                     AlertaEdicao(
                         viewModel = viewModel,
@@ -705,7 +738,6 @@ private fun AlertasScreen(
                     )
                 }
             },
-                },
     )
 }
 
