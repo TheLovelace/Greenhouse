@@ -103,6 +103,10 @@ paths:
     $ref: 'openapi/auth.yml#/paths/~1login'
   /register:
     $ref: 'openapi/auth.yml#/paths/~1register'
+  /auth/first-access/check:
+    $ref: 'openapi/auth.yml#/paths/~1auth~1first-access~1check'
+  /auth/refresh:
+    $ref: 'openapi/auth.yml#/paths/~1auth~1refresh'
 components:
   schemas:
     Categoria:

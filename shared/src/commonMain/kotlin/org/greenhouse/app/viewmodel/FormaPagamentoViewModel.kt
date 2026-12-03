@@ -4,6 +4,7 @@ import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.mutableStateOf
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import androidx.navigation3.runtime.NavBackStack
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -13,6 +14,7 @@ import org.greenhouse.app.model.FormaPagamento
 import org.greenhouse.app.model.FormaPagamentoRequest
 import org.greenhouse.app.repository.FormaPagamentoRepositorioRemoto
 import org.greenhouse.app.repository.mensagemDeErro
+import org.greenhouse.ui.navigation.FormaPagamentoRotas
 import org.greenhouse.ui.screens.formaPagamento.model.FormaPagamentoCadastroData
 import org.greenhouse.ui.screens.formaPagamento.model.FormaPagamentoCadastroForm
 import org.greenhouse.ui.screens.formaPagamento.validation.toFormaPagamentoCadastroDataOrNull
@@ -25,7 +27,6 @@ class FormaPagamentoViewModel(
     val lista: StateFlow<List<FormaPagamento>> = _lista.asStateFlow()
 
     var formaPagamentoEmEdicao: MutableState<FormaPagamento?> = mutableStateOf(null)
-    var exibindoFormulario: MutableState<Boolean> = mutableStateOf(false)
     var isCarregando: MutableState<Boolean> = mutableStateOf(false)
     var isSalvando: MutableState<Boolean> = mutableStateOf(false)
     var mensagemErro: MutableState<String?> = mutableStateOf(null)
@@ -35,6 +36,7 @@ class FormaPagamentoViewModel(
     var limiteParcelas: MutableState<String> = mutableStateOf("1")
     var prazoEstornoDias: MutableState<String> = mutableStateOf("")
     var erros: MutableState<Map<String, String>> = mutableStateOf(emptyMap())
+    val backStack = NavBackStack<FormaPagamentoRotas>(FormaPagamentoRotas.listagem)
 
     fun carregar() {
         if (isCarregando.value) return
@@ -57,7 +59,7 @@ class FormaPagamentoViewModel(
         formaPagamentoEmEdicao.value = null
         limparCampos()
         limparErro()
-        exibindoFormulario.value = true
+        irParaFormulario()
     }
 
     fun editar(formaPagamento: FormaPagamento) {
@@ -69,7 +71,7 @@ class FormaPagamentoViewModel(
         prazoEstornoDias.value = formaPagamento.prazoEstornoDias?.toString().orEmpty()
         erros.value = emptyMap()
         limparErro()
-        exibindoFormulario.value = true
+        irParaFormulario(formaPagamento.id)
     }
 
     fun voltarParaListagem() {
@@ -81,7 +83,7 @@ class FormaPagamentoViewModel(
         formaPagamentoEmEdicao.value = null
         limparCampos()
         limparErro()
-        exibindoFormulario.value = false
+        irParaListagem()
     }
 
     fun limparErro() {
@@ -137,19 +139,13 @@ class FormaPagamentoViewModel(
             isSalvando.value = true
             mensagemErro.value = null
             try {
-                val salvo =
-                    if (atual == null) {
-                        repositorio.salvar(request)
-                    } else {
-                        repositorio.atualizar(atual.id, request)
-                    }
-                _lista.value =
-                    if (atual == null) {
-                        _lista.value + salvo
-                    } else {
-                        _lista.value.map { if (it.id == salvo.id) salvo else it }
-                    }
+                if (atual == null) {
+                    repositorio.salvar(request)
+                } else {
+                    repositorio.atualizar(atual.id, request)
+                }
                 fecharFormulario()
+                recarregarDepoisDaAlteracao()
                 onSuccess(
                     if (atual == null) {
                         "Forma de pagamento cadastrada com sucesso."
@@ -177,10 +173,7 @@ class FormaPagamentoViewModel(
             mensagemErro.value = null
             try {
                 repositorio.excluir(formaPagamento.id)
-                _lista.value =
-                    _lista.value.map {
-                        if (it.id == formaPagamento.id) it.copy(ativo = false) else it
-                    }
+                recarregarDepoisDaAlteracao()
                 onSuccess("Forma de pagamento inativada com sucesso.")
             } catch (exception: CancellationException) {
                 throw exception
@@ -189,6 +182,34 @@ class FormaPagamentoViewModel(
             } finally {
                 isSalvando.value = false
             }
+        }
+    }
+
+    fun irParaFormulario(formaPagamentoId: Long? = null) {
+        backStack.clear()
+        backStack.add(FormaPagamentoRotas.formulario(formaPagamentoId))
+    }
+
+    fun irParaListagem() {
+        backStack.clear()
+        backStack.add(FormaPagamentoRotas.listagem)
+    }
+
+    private suspend fun recarregarDepoisDaAlteracao() {
+        isCarregando.value = true
+        try {
+            _lista.value = repositorio.listar()
+            mensagemErro.value = null
+        } catch (exception: CancellationException) {
+            throw exception
+        } catch (exception: Exception) {
+            mensagemErro.value =
+                mensagemDeErro(
+                    exception,
+                    "A operação foi concluída, mas não foi possível atualizar a lista de formas de pagamento",
+                )
+        } finally {
+            isCarregando.value = false
         }
     }
 }

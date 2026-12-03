@@ -7,6 +7,7 @@ import org.greenhouse.service.PrimeiroAcessoRequest
 import org.greenhouse.service.RefreshTokenRequest
 import org.greenhouse.service.TokenResponse
 import org.greenhouse.service.ValidarPrimeiroAcessoRequest
+import org.springframework.http.HttpStatus
 import org.springframework.http.ResponseEntity
 import org.springframework.web.bind.annotation.PostMapping
 import org.springframework.web.bind.annotation.RequestBody
@@ -43,8 +44,8 @@ class AuthController(
     @PostMapping("/register")
     fun register(
         @RequestBody request: PrimeiroAcessoRequest,
-    ): ResponseEntity<Unit> {
-        authUseCase.primeiroAcesso(request)
-        return ResponseEntity.noContent().build()
-    }
+    ): ResponseEntity<TokenResponse> =
+        ResponseEntity
+            .status(HttpStatus.OK)
+            .body(authUseCase.primeiroAcesso(request))
 }

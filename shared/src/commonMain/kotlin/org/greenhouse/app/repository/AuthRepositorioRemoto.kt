@@ -51,20 +51,21 @@ class AuthRepositorioRemoto(
         cpf: String,
         email: String,
         novaSenha: String,
-    ) {
-        httpClient.post("$API_URL/register") {
-            contentType(ContentType.Application.Json)
-            setBody(
-                FirstAccessRequest(
-                    login = loginIdFrom(login),
-                    nome = nome.trim(),
-                    cpf = cpf,
-                    email = email.trim(),
-                    novaSenha = novaSenha,
-                ),
-            )
-        }
-    }
+    ): AuthSession =
+        httpClient
+            .post("$API_URL/register") {
+                contentType(ContentType.Application.Json)
+                setBody(
+                    FirstAccessRequest(
+                        login = loginIdFrom(login),
+                        nome = nome.trim(),
+                        cpf = cpf,
+                        email = email.trim(),
+                        novaSenha = novaSenha,
+                    ),
+                )
+            }.body<AuthTokenResponse>()
+            .toSession()
 
     private fun loginIdFrom(emailOuLogin: String): String =
         emailOuLogin

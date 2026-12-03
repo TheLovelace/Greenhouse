@@ -42,10 +42,10 @@ import greenhouse.shared.generated.resources.Res
 import greenhouse.shared.generated.resources.icon_alerta
 import greenhouse.shared.generated.resources.icon_categoria
 import greenhouse.shared.generated.resources.icon_cliente
-import greenhouse.shared.generated.resources.icon_desconto
-import greenhouse.shared.generated.resources.icon_estoque
-import greenhouse.shared.generated.resources.icon_especie
 import greenhouse.shared.generated.resources.icon_compra
+import greenhouse.shared.generated.resources.icon_desconto
+import greenhouse.shared.generated.resources.icon_especie
+import greenhouse.shared.generated.resources.icon_estoque
 import greenhouse.shared.generated.resources.icon_forma_pagamento
 import greenhouse.shared.generated.resources.icon_fornecedor
 import greenhouse.shared.generated.resources.icon_funcionario
@@ -57,10 +57,10 @@ import kotlinx.coroutines.launch
 import org.greenhouse.app.viewmodel.AlertaViewModel
 import org.greenhouse.app.viewmodel.CategoriaViewModel
 import org.greenhouse.app.viewmodel.ClienteViewModel
+import org.greenhouse.app.viewmodel.CompraFornecedorViewModel
 import org.greenhouse.app.viewmodel.DescontoViewModel
 import org.greenhouse.app.viewmodel.EspecieViewModel
 import org.greenhouse.app.viewmodel.EstoqueViewModel
-import org.greenhouse.app.viewmodel.CompraFornecedorViewModel
 import org.greenhouse.app.viewmodel.FormaPagamentoViewModel
 import org.greenhouse.app.viewmodel.FornecedorViewModel
 import org.greenhouse.app.viewmodel.FuncionarioViewModel
@@ -70,9 +70,6 @@ import org.greenhouse.app.viewmodel.ProdutoViewModel
 import org.greenhouse.ui.components.FormularioListagemBottomBar
 import org.greenhouse.ui.components.MostrarMensagem
 import org.greenhouse.ui.components.ToastNotificationType
-import org.greenhouse.ui.screens.compraFornecedor.CompraFornecedorGestaoScreen
-import org.greenhouse.ui.screens.compraFornecedor.model.CompraFornecedorCadastroData
-import org.greenhouse.ui.screens.compraFornecedor.model.StatusCompraCadastro
 import org.greenhouse.ui.navigation.AlertaRotas
 import org.greenhouse.ui.navigation.CategoriaRotas
 import org.greenhouse.ui.navigation.ClienteRotas
@@ -80,28 +77,33 @@ import org.greenhouse.ui.navigation.CompraFornecedorRotas
 import org.greenhouse.ui.navigation.DescontoRotas
 import org.greenhouse.ui.navigation.EspecieRotas
 import org.greenhouse.ui.navigation.EstoqueRotas
+import org.greenhouse.ui.navigation.FormaPagamentoRotas
 import org.greenhouse.ui.navigation.FornecedorRotas
+import org.greenhouse.ui.navigation.FuncionarioRotas
 import org.greenhouse.ui.navigation.ModulosRotas
 import org.greenhouse.ui.navigation.PedidoRotas
 import org.greenhouse.ui.navigation.ProdutoRotas
+import org.greenhouse.ui.screens.alerta.AlertaEdicao
+import org.greenhouse.ui.screens.alerta.AlertaLista
+import org.greenhouse.ui.screens.categoria.CategoriaFormulario
+import org.greenhouse.ui.screens.categoria.CategoriaListagem
+import org.greenhouse.ui.screens.cliente.ClienteEdicao
+import org.greenhouse.ui.screens.cliente.ClienteLista
+import org.greenhouse.ui.screens.compraFornecedor.CompraFornecedorGestaoScreen
+import org.greenhouse.ui.screens.compraFornecedor.model.CompraFornecedorCadastroData
+import org.greenhouse.ui.screens.compraFornecedor.model.StatusCompraCadastro
+import org.greenhouse.ui.screens.desconto.DescontoEdicao
+import org.greenhouse.ui.screens.desconto.DescontoLista
+import org.greenhouse.ui.screens.especie.EspecieEdicao
+import org.greenhouse.ui.screens.especie.EspecieLista
+import org.greenhouse.ui.screens.estoque.EstoqueEdicao
+import org.greenhouse.ui.screens.estoque.EstoqueLista
 import org.greenhouse.ui.screens.formaPagamento.FormaPagamentoGestaoScreen
 import org.greenhouse.ui.screens.formaPagamento.model.FormaPagamentoCadastroData
 import org.greenhouse.ui.screens.fornecedor.FornecedorGestaoScreen
 import org.greenhouse.ui.screens.fornecedor.model.FornecedorCadastroData
 import org.greenhouse.ui.screens.funcionario.FuncionarioGestaoScreen
 import org.greenhouse.ui.screens.funcionario.model.FuncionarioCadastroData
-import org.greenhouse.ui.screens.categoria.CategoriaFormulario
-import org.greenhouse.ui.screens.categoria.CategoriaListagem
-import org.greenhouse.ui.screens.cliente.ClienteEdicao
-import org.greenhouse.ui.screens.cliente.ClienteLista
-import org.greenhouse.ui.screens.desconto.DescontoEdicao
-import org.greenhouse.ui.screens.desconto.DescontoLista
-import org.greenhouse.ui.screens.alerta.AlertaEdicao
-import org.greenhouse.ui.screens.alerta.AlertaLista
-import org.greenhouse.ui.screens.especie.EspecieEdicao
-import org.greenhouse.ui.screens.especie.EspecieLista
-import org.greenhouse.ui.screens.estoque.EstoqueEdicao
-import org.greenhouse.ui.screens.estoque.EstoqueLista
 import org.greenhouse.ui.screens.pedido.PedidoEdicao
 import org.greenhouse.ui.screens.pedido.PedidoLista
 import org.greenhouse.ui.screens.produto.ProdutoFormulario
@@ -169,9 +171,9 @@ fun CatalogoScreen(
             ModulosRotas.produtos -> produtoViewModel.backStack.last() == ProdutoRotas.listagem
             ModulosRotas.descontos -> descontoViewModel.backStack.last() == DescontoRotas.listagem
             ModulosRotas.estoque -> estoqueViewModel.backStack.last() == EstoqueRotas.listagem
-            ModulosRotas.funcionarios -> !funcionarioViewModel.exibindoFormulario.value
+            ModulosRotas.funcionarios -> funcionarioViewModel.backStack.last() == FuncionarioRotas.listagem
             ModulosRotas.fornecedores -> fornecedorViewModel.backStack.last() == FornecedorRotas.listagem
-            ModulosRotas.formasPagamento -> !formaPagamentoViewModel.exibindoFormulario.value
+            ModulosRotas.formasPagamento -> formaPagamentoViewModel.backStack.last() == FormaPagamentoRotas.listagem
             ModulosRotas.compras -> compraFornecedorViewModel.backStack.last() == CompraFornecedorRotas.listagem
             ModulosRotas.clientes -> clienteViewModel.backStack.last() == ClienteRotas.listagem
             ModulosRotas.pedidos -> pedidoViewModel.backStack.last() == PedidoRotas.listagem
@@ -184,9 +186,9 @@ fun CatalogoScreen(
             ModulosRotas.produtos -> produtoViewModel.backStack.last() == ProdutoRotas.formulario
             ModulosRotas.descontos -> descontoViewModel.backStack.last() is DescontoRotas.formulario
             ModulosRotas.estoque -> estoqueViewModel.backStack.last() is EstoqueRotas.formulario
-            ModulosRotas.funcionarios -> funcionarioViewModel.exibindoFormulario.value
+            ModulosRotas.funcionarios -> funcionarioViewModel.backStack.last() is FuncionarioRotas.formulario
             ModulosRotas.fornecedores -> fornecedorViewModel.backStack.last() is FornecedorRotas.formulario
-            ModulosRotas.formasPagamento -> formaPagamentoViewModel.exibindoFormulario.value
+            ModulosRotas.formasPagamento -> formaPagamentoViewModel.backStack.last() is FormaPagamentoRotas.formulario
             ModulosRotas.compras -> compraFornecedorViewModel.backStack.last() is CompraFornecedorRotas.formulario
             ModulosRotas.clientes -> clienteViewModel.backStack.last() is ClienteRotas.formulario
             ModulosRotas.pedidos -> pedidoViewModel.backStack.last() is PedidoRotas.formulario
@@ -232,11 +234,13 @@ fun CatalogoScreen(
             ModulosRotas.produtos -> produtoViewModel.irParaFormulario()
             ModulosRotas.descontos -> descontoViewModel.novo()
             ModulosRotas.estoque -> estoqueViewModel.novo()
-            ModulosRotas.funcionarios -> if (!funcionarioViewModel.exibindoFormulario.value) funcionarioViewModel.novo()
+            ModulosRotas.funcionarios ->
+                if (funcionarioViewModel.backStack.last() == FuncionarioRotas.listagem) funcionarioViewModel.novo()
             ModulosRotas.fornecedores -> {
                 if (fornecedorViewModel.backStack.last() == FornecedorRotas.listagem) fornecedorViewModel.novo()
             }
-            ModulosRotas.formasPagamento -> if (!formaPagamentoViewModel.exibindoFormulario.value) formaPagamentoViewModel.novo()
+            ModulosRotas.formasPagamento ->
+                if (formaPagamentoViewModel.backStack.last() == FormaPagamentoRotas.listagem) formaPagamentoViewModel.novo()
             ModulosRotas.compras -> {
                 when (compraFornecedorViewModel.backStack.last()) {
                     CompraFornecedorRotas.listagem -> compraFornecedorViewModel.novo()

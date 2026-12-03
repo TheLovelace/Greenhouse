@@ -55,6 +55,32 @@ class AuthFirstAccessTest {
     }
 
     @Test
+    fun `conclui primeiro acesso autentica e retorna JWT`() {
+        `when`(usuarioRepository.buscarPorCpfEEmail(cpf, email)).thenReturn(usuario())
+        `when`(usuarioRepository.concluirPrimeiroAcesso(7L, "hash-novo")).thenReturn(true)
+        `when`(passwordEncoder.encode("senha-nova")).thenReturn("hash-novo")
+        `when`(usuarioRepository.buscarPorLogin(login)).thenReturn(usuario(primeiroAcessoFeito = true))
+        `when`(jwtService.gerarToken(login, "FUNCIONARIO")).thenReturn("token-jwt")
+        `when`(jwtService.accessTokenLifetimeSeconds).thenReturn(3600)
+
+        val result =
+            service.primeiroAcesso(
+                org.greenhouse.service.PrimeiroAcessoRequest(
+                    cpf = cpf,
+                    email = email,
+                    novaSenha = "senha-nova",
+                    login = login,
+                ),
+            )
+
+        assertEquals("token-jwt", result.token)
+        assertEquals("FUNCIONARIO", result.perfil)
+        assertEquals(login, result.login)
+        assertEquals(3600, result.expiresInSeconds)
+        assertEquals(null, result.refreshToken)
+    }
+
+    @Test
     fun `rejeita login inexistente`() {
         `when`(usuarioRepository.buscarPorLogin(login)).thenReturn(null)
 

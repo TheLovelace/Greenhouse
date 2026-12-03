@@ -31,9 +31,9 @@ import org.greenhouse.app.repository.DescontoRepositorioRemoto
 import org.greenhouse.app.repository.EspecieRepositorioRemoto
 import org.greenhouse.app.repository.EstoqueRepositorioRemoto
 import org.greenhouse.app.repository.FormaPagamentoRepositorioRemoto
-import org.greenhouse.app.repository.HomeMetricasRepositorioRemoto
 import org.greenhouse.app.repository.FornecedorRepositorioRemoto
 import org.greenhouse.app.repository.FuncionarioRepositorioRemoto
+import org.greenhouse.app.repository.HomeMetricasRepositorioRemoto
 import org.greenhouse.app.repository.PedidoRepositorioRemoto
 import org.greenhouse.app.repository.ProdutoRepositorioRemoto
 import org.greenhouse.app.repository.createAuthTokenStorage
@@ -47,9 +47,9 @@ import org.greenhouse.app.viewmodel.DescontoViewModel
 import org.greenhouse.app.viewmodel.EspecieViewModel
 import org.greenhouse.app.viewmodel.EstoqueViewModel
 import org.greenhouse.app.viewmodel.FormaPagamentoViewModel
-import org.greenhouse.app.viewmodel.HomeMetricasViewModel
 import org.greenhouse.app.viewmodel.FornecedorViewModel
 import org.greenhouse.app.viewmodel.FuncionarioViewModel
+import org.greenhouse.app.viewmodel.HomeMetricasViewModel
 import org.greenhouse.app.viewmodel.PedidoViewModel
 import org.greenhouse.app.viewmodel.PrincipalViewModel
 import org.greenhouse.app.viewmodel.ProdutoViewModel
@@ -222,7 +222,7 @@ fun App(
                                 novaSenha = password,
                             ) {
                                 firstAccessLogin = ""
-                                entryScreen = AppEntryScreen.LOGIN
+                                entryScreen = AppEntryScreen.HOME
                             }
                         },
                         isLoading = authViewModel.isLoading,
