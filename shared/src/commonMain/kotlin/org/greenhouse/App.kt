@@ -20,6 +20,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import org.greenhouse.app.repository.AlertaRepositorioRemoto
 import org.greenhouse.app.repository.AuthRepositorioRemoto
 import org.greenhouse.app.repository.AuthSessionManager
 import org.greenhouse.app.repository.AuthTokenStorage
@@ -27,6 +28,7 @@ import org.greenhouse.app.repository.CategoriaRepositorioRemoto
 import org.greenhouse.app.repository.ClienteRepositorioRemoto
 import org.greenhouse.app.repository.CompraFornecedorRepositorioRemoto
 import org.greenhouse.app.repository.DescontoRepositorioRemoto
+import org.greenhouse.app.repository.EspecieRepositorioRemoto
 import org.greenhouse.app.repository.EstoqueRepositorioRemoto
 import org.greenhouse.app.repository.FormaPagamentoRepositorioRemoto
 import org.greenhouse.app.repository.HomeMetricasRepositorioRemoto
@@ -36,11 +38,13 @@ import org.greenhouse.app.repository.PedidoRepositorioRemoto
 import org.greenhouse.app.repository.ProdutoRepositorioRemoto
 import org.greenhouse.app.repository.createAuthTokenStorage
 import org.greenhouse.app.repository.createHttpClient
+import org.greenhouse.app.viewmodel.AlertaViewModel
 import org.greenhouse.app.viewmodel.AuthViewModel
 import org.greenhouse.app.viewmodel.CategoriaViewModel
 import org.greenhouse.app.viewmodel.ClienteViewModel
 import org.greenhouse.app.viewmodel.CompraFornecedorViewModel
 import org.greenhouse.app.viewmodel.DescontoViewModel
+import org.greenhouse.app.viewmodel.EspecieViewModel
 import org.greenhouse.app.viewmodel.EstoqueViewModel
 import org.greenhouse.app.viewmodel.FormaPagamentoViewModel
 import org.greenhouse.app.viewmodel.HomeMetricasViewModel
@@ -54,10 +58,8 @@ import org.greenhouse.ui.components.ToastNotificationData
 import org.greenhouse.ui.components.ToastNotificationType
 import org.greenhouse.ui.navigation.ModulosRotas
 import org.greenhouse.ui.screens.ajuda.AjudaScreen
-import org.greenhouse.ui.screens.alerta.CadastrarAlertaIotScreen
 import org.greenhouse.ui.screens.catalogo.CatalogoScreen
 import org.greenhouse.ui.screens.compraFornecedor.model.CompraFornecedorCadastroData
-import org.greenhouse.ui.screens.especie.CadastrarEspecieScreen
 import org.greenhouse.ui.screens.formaPagamento.model.FormaPagamentoCadastroData
 import org.greenhouse.ui.screens.fornecedor.model.FornecedorCadastroData
 import org.greenhouse.ui.screens.funcionario.model.FuncionarioCadastroData
@@ -91,6 +93,8 @@ fun App(
     val produtoViewModel = viewModel { ProdutoViewModel(ProdutoRepositorioRemoto(httpClient)) }
     val descontoViewModel = viewModel { DescontoViewModel(DescontoRepositorioRemoto(httpClient)) }
     val estoqueViewModel = viewModel { EstoqueViewModel(EstoqueRepositorioRemoto(httpClient)) }
+    val especieViewModel = viewModel { EspecieViewModel(EspecieRepositorioRemoto(httpClient)) }
+    val alertaViewModel = viewModel { AlertaViewModel(AlertaRepositorioRemoto(httpClient)) }
     val funcionarioViewModel = viewModel { FuncionarioViewModel(FuncionarioRepositorioRemoto(httpClient)) }
     val formaPagamentoViewModel = viewModel { FormaPagamentoViewModel(FormaPagamentoRepositorioRemoto(httpClient)) }
     val fornecedorViewModel = viewModel { FornecedorViewModel(FornecedorRepositorioRemoto(httpClient)) }
@@ -142,6 +146,13 @@ fun App(
         isCatalogoVisible = false
         isAlertaCadastroVisible = false
         isEspecieCadastroVisible = false
+    var isClienteCadastroVisible by remember { mutableStateOf(false) }
+    var isPedidoCadastroVisible by remember { mutableStateOf(false) }
+
+    fun closeScreens() {
+        isCatalogoVisible = false
+        isClienteCadastroVisible = false
+        isPedidoCadastroVisible = false
     }
 
     fun openCatalogo(modulo: ModulosRotas) {
@@ -164,6 +175,10 @@ fun App(
             HomeDestination.ESPECIES -> isEspecieCadastroVisible = true
             HomeDestination.CLIENTES -> openCatalogo(ModulosRotas.clientes)
             HomeDestination.PEDIDOS -> openCatalogo(ModulosRotas.pedidos)
+            HomeDestination.ESPECIES -> openCatalogo(ModulosRotas.especies)
+            HomeDestination.ALERTAS -> openCatalogo(ModulosRotas.alertas)
+            HomeDestination.CLIENTES -> isClienteCadastroVisible = true
+            HomeDestination.PEDIDOS -> isPedidoCadastroVisible = true
         }
     }
 
@@ -244,6 +259,8 @@ fun App(
                         compraFornecedorViewModel = compraFornecedorViewModel,
                         clienteViewModel = clienteViewModel,
                         pedidoViewModel = pedidoViewModel,
+                        especieViewModel = especieViewModel,
+                        alertaViewModel = alertaViewModel,
                         onShowToast = { message, type ->
                             toastNotification = ToastNotificationData(message, type)
                         },
@@ -264,6 +281,16 @@ fun App(
                     CadastrarEspecieScreen(
                         onBackClick = { isEspecieCadastroVisible = false },
                         onSalvarClick = { _ -> isEspecieCadastroVisible = false },
+                isClienteCadastroVisible -> {
+                    ClienteCadastro(
+                        onBack = { isClienteCadastroVisible = false },
+                        onSave = onSaveCliente,
+                    )
+                }
+                isPedidoCadastroVisible -> {
+                    PedidoCadastro(
+                        onBack = { isPedidoCadastroVisible = false },
+                        onSave = onSavePedido,
                     )
                 }
                 else ->
