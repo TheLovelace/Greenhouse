@@ -155,7 +155,7 @@ class FuncionarioViewModel(
                     repositorio.atualizar(atual.id, request)
                 }
                 fecharFormulario()
-                recarregarDepoisDaAlteracao()
+                carregar()
                 onSuccess(if (atual == null) "Funcionário cadastrado com sucesso." else "Funcionário atualizado com sucesso.")
             } catch (exception: CancellationException) {
                 throw exception
@@ -177,7 +177,7 @@ class FuncionarioViewModel(
             mensagemErro.value = null
             try {
                 repositorio.desativar(funcionario.id)
-                recarregarDepoisDaAlteracao()
+                carregar()
                 onSuccess("Funcionário inativado; o acesso ao sistema foi bloqueado.")
             } catch (exception: CancellationException) {
                 throw exception
@@ -197,20 +197,5 @@ class FuncionarioViewModel(
     fun irParaListagem() {
         backStack.clear()
         backStack.add(FuncionarioRotas.listagem)
-    }
-
-    private suspend fun recarregarDepoisDaAlteracao() {
-        isCarregando.value = true
-        try {
-            _lista.value = repositorio.listar()
-            mensagemErro.value = null
-        } catch (exception: CancellationException) {
-            throw exception
-        } catch (exception: Exception) {
-            mensagemErro.value =
-                mensagemDeErro(exception, "A operação foi concluída, mas não foi possível atualizar a lista de funcionários")
-        } finally {
-            isCarregando.value = false
-        }
     }
 }

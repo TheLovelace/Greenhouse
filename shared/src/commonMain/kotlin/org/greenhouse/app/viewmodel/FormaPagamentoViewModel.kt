@@ -145,7 +145,7 @@ class FormaPagamentoViewModel(
                     repositorio.atualizar(atual.id, request)
                 }
                 fecharFormulario()
-                recarregarDepoisDaAlteracao()
+                carregar()
                 onSuccess(
                     if (atual == null) {
                         "Forma de pagamento cadastrada com sucesso."
@@ -173,7 +173,7 @@ class FormaPagamentoViewModel(
             mensagemErro.value = null
             try {
                 repositorio.excluir(formaPagamento.id)
-                recarregarDepoisDaAlteracao()
+                carregar()
                 onSuccess("Forma de pagamento inativada com sucesso.")
             } catch (exception: CancellationException) {
                 throw exception
@@ -193,23 +193,5 @@ class FormaPagamentoViewModel(
     fun irParaListagem() {
         backStack.clear()
         backStack.add(FormaPagamentoRotas.listagem)
-    }
-
-    private suspend fun recarregarDepoisDaAlteracao() {
-        isCarregando.value = true
-        try {
-            _lista.value = repositorio.listar()
-            mensagemErro.value = null
-        } catch (exception: CancellationException) {
-            throw exception
-        } catch (exception: Exception) {
-            mensagemErro.value =
-                mensagemDeErro(
-                    exception,
-                    "A operação foi concluída, mas não foi possível atualizar a lista de formas de pagamento",
-                )
-        } finally {
-            isCarregando.value = false
-        }
     }
 }
