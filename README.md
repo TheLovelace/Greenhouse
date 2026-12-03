@@ -22,7 +22,7 @@
 Abaixo, estão listadas  as integrantes da equipe e suas respectivas responsabilidades:
 
 | ✿ | Integrante | RA | Bloco | Entidades/CRUDs sob responsabilidade | GitHub |
-|---|---|---|---|---|---|
+|---|---|---|---|---|---|-
 | <img src="https://github.com/Amanda-Brit0.png" width="30" alt="Amanda"> | Amanda Brito | 1111392411036 | Plantas/IoT | Espécie e configuração de Alertas | [GitHub][link-amanda] |
 | <img src="https://github.com/AnahiMamani.png" width="30" alt="Anahi"> | Anahi Mamani | 1111392411027 | Compras | Fornecedor e Compra  | [GitHub][link-anahi] |
 | <img src="https://github.com/Debora-Carvalho.png" width="30" alt="Débora"> | Débora Carvalho | 1111392411046 | Estoque/Comercial | Estoque e Desconto | [GitHub][link-debora] |
