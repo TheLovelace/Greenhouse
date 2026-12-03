@@ -50,10 +50,10 @@ paths:
           description: Não autorizado.
 
   /especies/{id}:
-    parameters:
-      - $ref: '#/components/parameters/EspecieId'
 
     get:
+      parameters:
+        - $ref: '#/components/parameters/EspecieId'
       tags:
         - Espécie
       summary: Consultar espécie por ID
@@ -72,6 +72,8 @@ paths:
           description: Não autorizado.
 
     put:
+      parameters:
+        - $ref: '#/components/parameters/EspecieId'
       tags:
         - Espécie
       summary: Atualizar espécie
@@ -97,6 +99,8 @@ paths:
           description: Não autorizado.
 
     delete:
+      parameters:
+        - $ref: '#/components/parameters/EspecieId'
       tags:
         - Espécie
       summary: Remover espécie
@@ -114,10 +118,10 @@ paths:
           description: Não autorizado.
 
   /especies/{id}/status:
-    parameters:
-      - $ref: '#/components/parameters/EspecieId'
 
     patch:
+      parameters:
+        - $ref: '#/components/parameters/EspecieId'
       tags:
         - Espécie
       summary: Alternar status da espécie

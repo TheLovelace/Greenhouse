@@ -31,22 +31,15 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import greenhouse.shared.generated.resources.Res
-import greenhouse.shared.generated.resources.icon_confirmar
 import greenhouse.shared.generated.resources.icon_voltar
+import org.greenhouse.app.viewmodel.FuncionarioViewModel
 import org.greenhouse.ui.screens.funcionario.model.FuncionarioCadastroData
-import org.greenhouse.ui.screens.funcionario.model.FuncionarioCadastroForm
-import org.greenhouse.ui.screens.funcionario.validation.toFuncionarioCadastroDataOrNull
-import org.greenhouse.ui.screens.funcionario.validation.validarFuncionarioCadastro
 import org.greenhouse.ui.theme.AppTypography
 import org.greenhouse.ui.theme.Background
 import org.greenhouse.ui.theme.Gray
@@ -60,18 +53,31 @@ import org.jetbrains.compose.resources.painterResource
 
 @Composable
 fun FuncionarioCadastro(
+    viewModel: FuncionarioViewModel,
     onBack: () -> Unit,
     onSave: (FuncionarioCadastroData) -> Unit,
+    embedded: Boolean = false,
 ) {
     val typography = AppTypography()
-    var form by remember { mutableStateOf(FuncionarioCadastroForm()) }
-    var errors by remember { mutableStateOf(emptyMap<String, String>()) }
-    var showSuccessMessage by remember { mutableStateOf(false) }
+    val errors = viewModel.erros.value
+    val recordId = viewModel.funcionarioEmEdicao.value?.id
+    val isSaving = viewModel.isSalvando.value
+    val errorMessage = viewModel.mensagemErro.value
 
-    fun updateForm(updated: FuncionarioCadastroForm) {
-        form = updated
-        showSuccessMessage = false
-        if (errors.isNotEmpty()) errors = validarFuncionarioCadastro(updated)
+    fun updateForm(update: () -> Unit) {
+        if (isSaving) return
+        update()
+        viewModel.formularioAlterado()
+    }
+
+    fun cancelOrClear() {
+        if (isSaving) return
+        if (recordId != null) {
+            onBack()
+        } else {
+            viewModel.limparCampos()
+            viewModel.limparErro()
+        }
     }
 
     Column(
@@ -82,28 +88,30 @@ fun FuncionarioCadastro(
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = 24.dp, vertical = 20.dp),
     ) {
-        Box(
-            modifier = Modifier.fillMaxWidth().height(52.dp),
-            contentAlignment = Alignment.Center,
-        ) {
-            Text(
-                text = "Funcionários",
-                color = TextPrimary,
-                style = typography.titleMedium,
-            )
-            IconButton(
-                onClick = onBack,
-                modifier = Modifier.align(Alignment.CenterStart).size(48.dp),
+        if (!embedded) {
+            Box(
+                modifier = Modifier.fillMaxWidth().height(52.dp),
+                contentAlignment = Alignment.Center,
             ) {
-                Image(
-                    painter = painterResource(Res.drawable.icon_voltar),
-                    contentDescription = "Voltar",
-                    modifier = Modifier.size(32.dp),
+                Text(
+                    text = "Funcionários",
+                    color = TextPrimary,
+                    style = typography.titleMedium,
                 )
+                IconButton(
+                    onClick = onBack,
+                    enabled = !isSaving,
+                    modifier = Modifier.align(Alignment.CenterStart).size(48.dp),
+                ) {
+                    Image(
+                        painter = painterResource(Res.drawable.icon_voltar),
+                        contentDescription = "Voltar",
+                        modifier = Modifier.size(32.dp),
+                    )
+                }
             }
+            Spacer(Modifier.height(24.dp))
         }
-
-        Spacer(Modifier.height(24.dp))
 
         Column(
             modifier =
@@ -114,82 +122,105 @@ fun FuncionarioCadastro(
                     .padding(horizontal = 16.dp),
         ) {
             Text(
-                text = "Cadastrar Funcionário",
+                text = if (recordId == null) "Cadastrar Funcionário" else "Editar Funcionário #$recordId",
                 color = TextPrimary,
                 style = typography.headlineLarge,
             )
 
             Spacer(Modifier.height(24.dp))
 
+            errorMessage?.let {
+                Text(text = it, color = RedPrimary, style = typography.bodyMedium)
+                Spacer(Modifier.height(16.dp))
+            }
+
             FuncionarioTextField(
                 label = "Nome",
-                value = form.nome,
-                onValueChange = { updateForm(form.copy(nome = it)) },
+                value = viewModel.nome.value,
+                onValueChange = { value -> updateForm { viewModel.nome.value = value } },
                 placeholder = "Digite o nome do funcionário",
                 error = errors["nome"],
                 required = true,
+                enabled = !isSaving,
             )
 
             Spacer(Modifier.height(16.dp))
 
             FuncionarioTextField(
                 label = "CPF",
-                value = form.cpf,
-                onValueChange = { updateForm(form.copy(cpf = it.filter(Char::isDigit).take(11))) },
+                value = viewModel.cpf.value,
+                onValueChange = { value ->
+                    updateForm { viewModel.cpf.value = value.filter(Char::isDigit).take(11) }
+                },
                 placeholder = "Informe os 11 dígitos do CPF",
                 error = errors["cpf"],
                 keyboardType = KeyboardType.Number,
                 required = true,
+                enabled = !isSaving,
             )
 
             Spacer(Modifier.height(16.dp))
 
             FuncionarioTextField(
                 label = "E-mail",
-                value = form.email,
-                onValueChange = { updateForm(form.copy(email = it)) },
+                value = viewModel.email.value,
+                onValueChange = { value -> updateForm { viewModel.email.value = value } },
                 placeholder = "Digite o e-mail",
                 error = errors["email"],
                 keyboardType = KeyboardType.Email,
                 required = true,
+                enabled = !isSaving,
             )
+
+            if (recordId != null) {
+                Text(
+                    text = "O login será atualizado para a parte do e-mail antes de @.",
+                    color = TextPrimary,
+                    style = typography.bodySmall,
+                    modifier = Modifier.padding(top = 6.dp),
+                )
+            }
 
             Spacer(Modifier.height(16.dp))
 
             FuncionarioTextField(
                 label = "Telefone",
-                value = form.telefone,
-                onValueChange = { updateForm(form.copy(telefone = it)) },
+                value = viewModel.telefone.value,
+                onValueChange = { value -> updateForm { viewModel.telefone.value = value } },
                 placeholder = "Informe o telefone (opcional)",
                 error = errors["telefone"],
                 keyboardType = KeyboardType.Phone,
+                enabled = !isSaving,
             )
 
             Spacer(Modifier.height(16.dp))
 
             FuncionarioTextField(
                 label = "Cargo",
-                value = form.cargo,
-                onValueChange = { updateForm(form.copy(cargo = it)) },
+                value = viewModel.cargo.value,
+                onValueChange = { value -> updateForm { viewModel.cargo.value = value } },
                 placeholder = "Informe o cargo (opcional)",
                 error = errors["cargo"],
+                enabled = !isSaving,
             )
 
             Spacer(Modifier.height(16.dp))
 
             FuncionarioTextField(
                 label = "Data de nascimento (AAAA-MM-DD)",
-                value = form.dataDeNascimento,
-                onValueChange = { updateForm(form.copy(dataDeNascimento = it)) },
+                value = viewModel.dataDeNascimento.value,
+                onValueChange = { value -> updateForm { viewModel.dataDeNascimento.value = value } },
                 placeholder = "Ex.: 1990-05-21",
                 error = errors["dataDeNascimento"],
                 keyboardType = KeyboardType.Number,
+                enabled = !isSaving,
             )
 
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Checkbox(
-                    checked = form.ativo,
-                    onCheckedChange = { updateForm(form.copy(ativo = it)) },
+                    checked = viewModel.ativo.value,
+                    onCheckedChange = { value -> updateForm { viewModel.ativo.value = value } },
+                    enabled = !isSaving,
                     colors =
                         CheckboxDefaults.colors(
                             checkedColor = GreenPrimary,
@@ -211,25 +242,16 @@ fun FuncionarioCadastro(
                         FuncionarioSaveButton(
                             modifier = Modifier.fillMaxWidth(),
                             typography = typography,
-                            onClick = {
-                                val validationErrors = validarFuncionarioCadastro(form)
-                                errors = validationErrors
-                                if (validationErrors.isEmpty()) {
-                                    form.toFuncionarioCadastroDataOrNull()?.let {
-                                        onSave(it)
-                                        showSuccessMessage = true
-                                    }
-                                }
-                            },
+                            enabled = !isSaving,
+                            text = if (recordId == null) "Gravar" else "Salvar alterações",
+                            onClick = { viewModel.validarFormulario()?.let(onSave) },
                         )
                         FuncionarioClearButton(
                             modifier = Modifier.fillMaxWidth(),
                             typography = typography,
-                            onClick = {
-                                form = FuncionarioCadastroForm()
-                                errors = emptyMap()
-                                showSuccessMessage = false
-                            },
+                            enabled = !isSaving,
+                            text = if (recordId == null) "Limpar campos" else "Cancelar",
+                            onClick = ::cancelOrClear,
                         )
                     }
                 } else {
@@ -237,55 +259,22 @@ fun FuncionarioCadastro(
                         FuncionarioSaveButton(
                             modifier = Modifier.width(160.dp),
                             typography = typography,
-                            onClick = {
-                                val validationErrors = validarFuncionarioCadastro(form)
-                                errors = validationErrors
-                                if (validationErrors.isEmpty()) {
-                                    form.toFuncionarioCadastroDataOrNull()?.let {
-                                        onSave(it)
-                                        showSuccessMessage = true
-                                    }
-                                }
-                            },
+                            enabled = !isSaving,
+                            text = if (recordId == null) "Gravar" else "Salvar alterações",
+                            onClick = { viewModel.validarFormulario()?.let(onSave) },
                         )
                         FuncionarioClearButton(
                             modifier = Modifier.width(160.dp),
                             typography = typography,
-                            onClick = {
-                                form = FuncionarioCadastroForm()
-                                errors = emptyMap()
-                                showSuccessMessage = false
-                            },
+                            enabled = !isSaving,
+                            text = if (recordId == null) "Limpar campos" else "Cancelar",
+                            onClick = ::cancelOrClear,
                         )
                     }
                 }
             }
 
-            if (showSuccessMessage) {
-                Spacer(Modifier.height(16.dp))
-                CadastroSuccessMessage("Funcionário cadastrado com sucesso!")
-            }
         }
-    }
-}
-
-@Composable
-private fun CadastroSuccessMessage(message: String) {
-    Row(
-        modifier =
-            Modifier
-                .fillMaxWidth()
-                .background(GreenSecondary.copy(alpha = 0.16f), RoundedCornerShape(12.dp))
-                .padding(12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        Image(
-            painter = painterResource(Res.drawable.icon_confirmar),
-            contentDescription = null,
-            modifier = Modifier.size(20.dp),
-        )
-        Text(text = message, color = GreenPrimary, style = AppTypography().bodyMedium)
     }
 }
 
@@ -298,6 +287,7 @@ private fun FuncionarioTextField(
     error: String?,
     keyboardType: KeyboardType = KeyboardType.Text,
     required: Boolean = false,
+    enabled: Boolean = true,
 ) {
     val typography = AppTypography()
     Column {
@@ -315,6 +305,7 @@ private fun FuncionarioTextField(
         OutlinedTextField(
             value = value,
             onValueChange = onValueChange,
+            enabled = enabled,
             modifier = Modifier.fillMaxWidth(),
             placeholder = { Text(text = placeholder, color = Gray, style = typography.bodyMedium) },
             isError = error != null,
@@ -349,15 +340,18 @@ private fun FuncionarioTextField(
 private fun FuncionarioSaveButton(
     modifier: Modifier,
     typography: androidx.compose.material3.Typography,
+    enabled: Boolean,
+    text: String,
     onClick: () -> Unit,
 ) {
     Button(
         onClick = onClick,
+        enabled = enabled,
         modifier = modifier.height(52.dp),
         shape = RoundedCornerShape(20.dp),
         colors = ButtonDefaults.buttonColors(containerColor = GreenPrimary, contentColor = White),
     ) {
-        Text("Gravar", style = typography.bodyMedium)
+        Text(text, style = typography.bodyMedium)
     }
 }
 
@@ -365,15 +359,18 @@ private fun FuncionarioSaveButton(
 private fun FuncionarioClearButton(
     modifier: Modifier,
     typography: androidx.compose.material3.Typography,
+    enabled: Boolean,
+    text: String,
     onClick: () -> Unit,
 ) {
     OutlinedButton(
         onClick = onClick,
+        enabled = enabled,
         modifier = modifier.height(52.dp),
         shape = RoundedCornerShape(20.dp),
         border = BorderStroke(1.dp, GreenPrimary),
         colors = ButtonDefaults.outlinedButtonColors(contentColor = TextPrimary),
     ) {
-        Text("Limpar campos", style = typography.bodyMedium)
+        Text(text, style = typography.bodyMedium)
     }
 }

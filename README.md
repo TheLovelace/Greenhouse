@@ -10,13 +10,18 @@
 - **Projeto:** Greenhouse
 - **Grupo:** Lovelace
 - **Repositório do Github:** https://github.com/TheLovelace/Greenhouse
+- **Projeto no Wokwi (IoT):** https://wokwi.com/projects/480619363426077697
+
+[![Demonstração Greenhouse 3min](https://img.shields.io/badge/DEMONSTRAÇÃO%203min-ASSISTIR%20VÍDEO-2E7D32?style=for-the-badge&logo=youtube&logoColor=white)](https://youtu.be/-uFIPkfv35Q)
+[![Demonstração Greenhouse 5min](https://img.shields.io/badge/DEMONSTRAÇÃO%205min-ASSISTIR%20VÍDEO-2E7D32?style=for-the-badge&logo=youtube&logoColor=white)](https://youtu.be/fpcPsd4fr4A)
+[![Plano de Testes](https://img.shields.io/badge/PLANO%20DE%20TESTES-ASSISTIR%20VÍDEO-2E7D32?style=for-the-badge&logo=youtube&logoColor=white)](https://youtu.be/B6qbX6iOMUo)
 
 <h2 align="start"> 
   <img src=".github/assets/icon_integrantes.png" width="25"/> 
   <b>Integrantes e Responsabilidades</b>
 </h2>
 
-Abaixo, estão listadas as integrantes da equipe e suas respectivas responsabilidades:
+Abaixo, estão listadas  as integrantes da equipe e suas respectivas responsabilidades:
 
 | ✿ | Integrante | RA | Bloco | Entidades/CRUDs sob responsabilidade | GitHub |
 |---|---|---|---|---|---|
@@ -229,17 +234,36 @@ Assim, as **camadas do frontend** estão distribuídas da seguinte forma:
 ### Fluxo geral do Frontend
 
 ```mermaid
-flowchart LR
-    A[Módulo da plataforma] --> B[Entrada da aplicação]
-    B --> C[App]
-    C --> D[Theme]
-    D --> E[Telas Compose]
+flowchart TD
+    Plataforma[Módulo de entrada da plataforma] --> App[App compartilhado]
+    App --> Tema[GreenhouseTheme envolve a interface]
+    Tema --> Sessao{Sessão restaurada?}
 
-    G[Paleta de cores] -.-> D
-    H[Tipografia] -.-> D
+    Sessao -->|Sim| Home[Home]
+    Sessao -->|Não| Acesso[Boas-vindas e Login]
+    Acesso -->|Autenticar| AuthVM[AuthViewModel]
+    AuthVM --> AuthRepo[AuthRepositorioRemoto]
+    AuthRepo <--> AuthAPI[API de autenticação]
+    AuthVM -->|Login válido| GerenciadorSessao[AuthSessionManager]
+    GerenciadorSessao --> Home
+
+    Home --> Ajuda[Central de Ajuda]
+    Home --> Confirmacao{Confirmar logout?}
+    Confirmacao -->|Cancelar| Home
+    Confirmacao -->|Confirmar| LimparSessao[Limpar sessão local]
+    LimparSessao --> Acesso
+
+    Home --> Destino{Opção do menu}
+    Destino --> Catalogo[Catálogo]
+    Catalogo --> Nav3[Navigation 3: listagens e formulários]
+    Nav3 --> ViewModels[ViewModels e repositórios]
+    Destino --> Telas[Telas dos demais módulos]
+    Telas --> ViewModels
+    ViewModels -->|Quando integrado| API[API REST]
+    Telas -.-> Callbacks[Callbacks do App para alguns fluxos]
 ```
 
-A Home reúne opções de navegação para as funcionalidades do sistema. Atualmente, `App.kt` abre localmente os formulários de Desconto e Estoque; as demais opções são encaminhadas pelo callback `onNavigate` para o módulo hospedeiro.
+A Home envia a opção escolhida ao roteamento interno de `App.kt`. Categorias, Produtos, Descontos, Estoque, Funcionários, Fornecedores, Formas de pagamento e Compras são exibidos no `CatalogoScreen`, com navegação por módulos e acesso à listagem e ao formulário. Compras também mantém a tela de detalhes e as ações de recebimento e cancelamento. A autenticação usa a API e mantém a sessão por meio de `AuthSessionManager`; o logout pede confirmação e, quando confirmado, limpa a sessão local. As telas usam ViewModels e repositórios remotos quando a integração está implementada; callbacks do `App` continuam disponíveis para fluxos específicos.
 
 <h2 align="start"> 
   <img src=".github/assets/icon_requisitos.png" width="25"/> 
@@ -274,6 +298,49 @@ Use os comandos da seção correspondente ao seu sistema: PowerShell no Windows 
 
 O backend precisa de `DATABASE_URL`, uma URL JDBC para PostgreSQL e usa `JWT_SECRET` como chave de assinatura dos tokens JWT. Use o banco de dados fornecido pela equipe e uma chave aleatória com pelo menos 32 bytes (vide `.env.test.local`). Os exemplos abaixo contêm apenas marcadores: substitua-os localmente. Nunca publique credenciais ou a chave real no README, no código-fonte ou em commits.
 
+### Arquivo de exemplo de variáveis de ambiente
+
+O arquivo [`.env.example`](.env.example) documenta as variáveis utilizadas pelo backend e pelos testes opcionais de MQTT e e-mail. Este é o conteúdo de referência:
+
+```env
+# Banco de dados
+DATABASE_URL=
+JWT_SECRET=
+
+# MQTT - HiveMQ Cloud
+MQTT_BROKER_URL=
+MQTT_CLIENT_ID=
+MQTT_USERNAME=
+MQTT_PASSWORD=
+MQTT_QOS=1
+
+# Servico de e-mail
+MAIL_HOST=
+MAIL_PORT=587
+MAIL_USERNAME=
+MAIL_PASSWORD=
+
+# Alertas IoT
+ALERTA_EMAIL_REMETENTE=
+ALERTA_EMAIL_DESTINO=
+```
+
+Para criar o arquivo local usado pelos testes JVM e pelo container de teste, copie o exemplo para `.env.test.local` e preencha as credenciais localmente:
+
+PowerShell (Windows):
+
+```powershell
+Copy-Item .env.example .env.test.local
+```
+
+Bash (macOS/Linux):
+
+```bash
+cp .env.example .env.test.local
+```
+
+`DATABASE_URL` e `JWT_SECRET` são necessários para iniciar o backend e executar os testes de integração. As variáveis MQTT e de e-mail podem permanecer vazias se esses serviços não forem utilizados; os testes específicos da fila IoT e de envio de e-mail exigem que sejam configuradas. Os valores vazios do exemplo são marcadores, não credenciais prontas para uso. O `.env.example` não é carregado automaticamente pelo `bootRun`: ao iniciar o backend diretamente, configure as variáveis no ambiente do terminal. As tasks de teste e `runTest` leem `.env.test.local`.
+
 Para iniciar o backend diretamente com Gradle, configure as duas variáveis no terminal antes de executar `bootRun`.
 
 PowerShell (Windows):
@@ -306,9 +373,11 @@ Substitua todos os marcadores por valores locais válidos e não use aspas no ar
   <b>Execução</b>
 </h2>
 
+Para configurar a placa, iniciar o backend com MQTT e conferir as leituras físicas, consulte o [guia do ESP32 da estufa 1](firmware/README.md).
+
 ### Backend local
 
-Com `DATABASE_URL` e `JWT_SECRET` configuradas conforme a seção anterior:
+Em um primeiro terminal, configure `DATABASE_URL` e `JWT_SECRET` conforme a seção anterior e inicie o backend:
 
 PowerShell (Windows):
 
@@ -322,11 +391,11 @@ Bash (macOS/Linux):
 ./gradlew :serverApp:bootRun
 ```
 
-O backend inicia na porta `8080`.
+O backend inicia na porta `8080`. Mantenha esse terminal aberto enquanto usa o frontend.
 
 ### Backend em container de teste
 
-Inicie o Docker Desktop e configure `.env.test.local` na raiz. Depois:
+Como alternativa, inicie o Docker Desktop e configure `.env.test.local` na raiz conforme a seção anterior. Em um terminal:
 
 PowerShell (Windows):
 
@@ -354,7 +423,41 @@ Bash (macOS/Linux):
 ./gradlew :serverApp:stopTest
 ```
 
+O container expõe o backend em `http://localhost:8081`. Essa também é a porta padrão configurada nos clientes: `http://localhost:8081/api` (Android Emulator: `http://10.0.2.2:8081/api`). Para o backend iniciado por `bootRun`, que usa a porta `8080`, configure a URL correspondente antes de compilar/iniciar o cliente.
+
+Para usar o container, as URLs padrão já apontam para a porta `8081`; os comandos abaixo podem ser usados para defini-las explicitamente:
+
+PowerShell (Windows):
+
+```powershell
+$env:API_URL = "http://localhost:8081/api"
+$env:API_URL_ANDROID = "http://10.0.2.2:8081/api"
+```
+
+Bash (macOS/Linux):
+
+```bash
+export API_URL="http://localhost:8081/api"
+export API_URL_ANDROID="http://10.0.2.2:8081/api"
+```
+
 ### Aplicações cliente
+
+Em um segundo terminal, escolha o cliente que deseja executar. O comando inicia/builda apenas o frontend; o backend precisa estar rodando separadamente. Por padrão, os clientes apontam para `runTest` na porta `8081`. Se estiver usando `bootRun`, configure `API_URL` para `http://localhost:8080/api` e `API_URL_ANDROID` para `http://10.0.2.2:8080/api` no Android Emulator.
+
+PowerShell (Windows):
+
+```powershell
+$env:API_URL = "http://localhost:8080/api"
+$env:API_URL_ANDROID = "http://10.0.2.2:8080/api"
+```
+
+Bash (macOS/Linux):
+
+```bash
+export API_URL="http://localhost:8080/api"
+export API_URL_ANDROID="http://10.0.2.2:8080/api"
+```
 
 PowerShell (Windows):
 
@@ -382,7 +485,17 @@ Bash (macOS/Linux):
 ./gradlew devMobile
 ```
 
-Esses comandos executam/buildam somente a aplicação cliente; eles não iniciam o backend. Para iOS, abra `iosApp/iosApp.xcodeproj` no Xcode em um Mac e execute pelo Xcode.
+No Android Emulator, o endereço `10.0.2.2` aponta para o host da máquina. Em um dispositivo físico, configure `API_URL_ANDROID` com um endereço do host acessível pela rede local. As URLs são incorporadas ao código gerado pelo Gradle; se alterá-las, execute novamente o comando do cliente para recompilar.
+
+Para iOS, abra `iosApp/iosApp.xcodeproj` no Xcode em um Mac e execute pelo Xcode.
+
+### Demonstração em vídeo
+
+O vídeo de apresentação da aplicação está disponibilizado no YouTube:
+
+[![Demonstração Greenhouse 3min](https://img.shields.io/badge/DEMONSTRAÇÃO%203min-ASSISTIR%20VÍDEO-2E7D32?style=for-the-badge&logo=youtube&logoColor=white)](https://youtu.be/-uFIPkfv35Q)
+[![Demonstração Greenhouse 5min](https://img.shields.io/badge/DEMONSTRAÇÃO%205min-ASSISTIR%20VÍDEO-2E7D32?style=for-the-badge&logo=youtube&logoColor=white)](https://youtu.be/fpcPsd4fr4A)
+[![Plano de Testes](https://img.shields.io/badge/PLANO%20DE%20TESTES-ASSISTIR%20VÍDEO-2E7D32?style=for-the-badge&logo=youtube&logoColor=white)](https://youtu.be/B6qbX6iOMUo)
 
 <h2 align="start"> 
   <img src=".github/assets/icon_doc_api.png" width="25"/> 
@@ -398,6 +511,15 @@ Com o backend local:
 Com o container de teste, use `http://localhost:8081` no lugar de `http://localhost:8080`.
 
 As rotas de negócio exigem autenticação JWT. As rotas de login, status e documentação OpenAPI são públicas. Para testar os endpoints protegidos, autentique-se pelo endpoint de login e informe o token como `Bearer` no Swagger.
+
+Com a aplicação da Greenhouse em execução, utilize as seguintes credenciais para login:
+
+> 🔒 **Faça Login**
+>
+>**Login**: ghseed.admin
+>
+>**Senha**: admin.c0ntr0l3
+>
 
 <h2 align="start"> 
   <img src=".github/assets/icon_testes.png" width="25"/> 

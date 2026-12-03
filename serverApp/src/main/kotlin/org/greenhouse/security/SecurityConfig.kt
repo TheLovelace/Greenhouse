@@ -44,12 +44,20 @@ class SecurityConfig(
         http
             .csrf { it.disable() }
 
+            .cors { }
+
             .sessionManagement { it.sessionCreationPolicy(SessionCreationPolicy.STATELESS) }
 
             .authorizeHttpRequests { auth ->
 
-                auth.requestMatchers("/api/auth/signin", "/api/auth/signup").permitAll()
+                auth.requestMatchers(
+                    "/api/login",
+                    "/api/auth/first-access/check",
+                    "/api/register",
+                    "/api/auth/refresh",
+                ).permitAll()
                 auth.requestMatchers("/api/status").permitAll()
+                auth.requestMatchers("/jacoco", "/jacoco/**").permitAll()
 
                 auth.requestMatchers(
                     "/swagger-ui/**",

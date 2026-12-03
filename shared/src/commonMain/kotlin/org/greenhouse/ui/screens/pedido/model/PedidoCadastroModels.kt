@@ -5,6 +5,36 @@ enum class ModalidadePedidoCadastro {
     AGENDADA,
 }
 
+enum class StatusPedidoCadastro {
+    ABERTO,
+    CONFIRMADO,
+    PRONTO_RETIRADA,
+    CONCLUIDO,
+    CANCELADO,
+}
+
+data class OpcaoSelecao(
+    val id: Long,
+    val rotulo: String,
+)
+
+data class PedidoItem(
+    val id: Long,
+    val clienteId: Long?,
+    val funcionarioId: Long,
+    val descontoId: Long?,
+    val formaPagamentoId: Long,
+    val modalidade: ModalidadePedidoCadastro,
+    val status: StatusPedidoCadastro,
+    val dataPedido: String,
+    val dataRetiradaPrevista: String?,
+    val valorTotal: String,
+    val observacao: String?,
+    val embalagemPresente: Boolean,
+    val numeroVolumes: Int,
+    val itens: List<PedidoItemForm>,
+)
+
 data class PedidoItemCadastroData(
     val produtoId: Long,
     val quantidade: Int,

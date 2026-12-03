@@ -14,12 +14,15 @@ import org.greenhouse.repository.LeituraIotRepository
 import org.greenhouse.repository.PedidoItemRepository
 import org.greenhouse.repository.PedidoRepository
 import org.greenhouse.repository.ProdutoRepository
+import org.greenhouse.repository.RefreshTokenRepository
 import org.greenhouse.repository.UsuarioRepository
 import org.greenhouse.repository.CompraFornecedorRepository
 import org.greenhouse.repository.CompraItemRepository
 import org.springframework.jdbc.core.JdbcTemplate
+import org.springframework.test.context.TestPropertySource
 import org.springframework.test.context.bean.override.mockito.MockitoBean
 
+@TestPropertySource(properties = ["mqtt.broker-url=", "alerta.email.destino="])
 abstract class SpringBootWebTest {
     @MockitoBean
     private lateinit var alertaRepository: AlertaRepository
@@ -65,6 +68,9 @@ abstract class SpringBootWebTest {
 
     @MockitoBean
     private lateinit var usuarioRepository: UsuarioRepository
+
+    @MockitoBean
+    private lateinit var refreshTokenRepository: RefreshTokenRepository
 
     @MockitoBean
     private lateinit var compraFornecedorRepository: CompraFornecedorRepository

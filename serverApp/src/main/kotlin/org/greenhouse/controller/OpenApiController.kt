@@ -24,6 +24,7 @@ class OpenApiController {
             when (fileName) {
                 "categoria",
                 "cliente",
+                "compra-fornecedor",
                 "desconto",
                 "produto",
                 "estoque",

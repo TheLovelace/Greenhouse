@@ -5,6 +5,11 @@ plugins {
     alias(libs.plugins.kotlinJpa)
     application
     alias(libs.plugins.jib)
+    jacoco
+}
+
+jacoco {
+    toolVersion = libs.versions.jacoco.get()
 }
 
 allOpen {
@@ -33,6 +38,12 @@ dependencies {
     implementation("org.flywaydb:flyway-database-postgresql")
     implementation(libs.androidx.constraintlayout.core)
 
+    // Cliente MQTT para assinar os tópicos dos dispositivos IoT no broker
+    implementation("org.eclipse.paho:org.eclipse.paho.client.mqttv3:1.2.5")
+
+    // Envio de e-mail (SMTP) para notificar o admin quando uma leitura sai da faixa ideal
+    implementation("org.springframework.boot:spring-boot-starter-mail")
+
     testImplementation(libs.spring.boot.starter.test)
     testRuntimeOnly("com.h2database:h2")
 
@@ -46,6 +57,22 @@ dependencies {
 
 tasks.test {
     useJUnitPlatform()
+    finalizedBy(tasks.jacocoTestReport)
+}
+
+tasks.jacocoTestReport {
+    dependsOn(tasks.test)
+    reports {
+        html.required = true
+        xml.required = true
+    }
+    classDirectories.setFrom(
+        files(
+            classDirectories.files.map {
+                fileTree(it) { exclude("org/greenhouse/MainKt*.class") }
+            },
+        ),
+    )
 }
 
 val registryOwner: String? = System.getenv("REGISTRY_OWNER")?.lowercase()
@@ -71,8 +98,26 @@ jib {
         tags = setOf(imageTag)
     }
 
+    val relatorioCobertura = rootProject.layout.buildDirectory.dir("reports/jacoco/coverage/html").get().asFile
+    if (relatorioCobertura.isDirectory) {
+        extraDirectories {
+            paths {
+                path {
+                    setFrom(relatorioCobertura.toPath())
+                    into = "/app/jacoco"
+                }
+            }
+        }
+    }
+
     container {
         ports = listOf("8080")
+
+        environment =
+            mapOf(
+                "SPRING_PROFILES_ACTIVE" to "prod",
+                "JACOCO_REPORT_DIR" to "file:/app/jacoco/",
+            )
 
         jvmFlags = listOf(
             "-XX:MaxRAMPercentage=75",

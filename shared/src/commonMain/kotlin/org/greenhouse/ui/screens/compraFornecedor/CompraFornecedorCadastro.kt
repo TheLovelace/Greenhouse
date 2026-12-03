@@ -26,20 +26,11 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CheckboxDefaults
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ExposedDropdownMenuAnchorType
-import androidx.compose.material3.ExposedDropdownMenuBox
-import androidx.compose.material3.ExposedDropdownMenuDefaults
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
@@ -47,19 +38,13 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import greenhouse.shared.generated.resources.Res
 import greenhouse.shared.generated.resources.icon_adicionar
-import greenhouse.shared.generated.resources.icon_confirmar
 import greenhouse.shared.generated.resources.icon_excluir
 import greenhouse.shared.generated.resources.icon_voltar
-import org.greenhouse.ui.screens.compraFornecedor.model.CompraFornecedorCadastroData
-import org.greenhouse.ui.screens.compraFornecedor.model.CompraFornecedorCadastroForm
-import org.greenhouse.ui.screens.compraFornecedor.model.CompraItemForm
+import org.greenhouse.app.viewmodel.CompraFornecedorViewModel
 import org.greenhouse.ui.screens.compraFornecedor.model.StatusCompraCadastro
-import org.greenhouse.ui.screens.compraFornecedor.validation.calcularValorTotalCompra
 import org.greenhouse.ui.screens.compraFornecedor.validation.formatarDataCompra
 import org.greenhouse.ui.screens.compraFornecedor.validation.formatarDigitosCompra
 import org.greenhouse.ui.screens.compraFornecedor.validation.formatarValorCompra
-import org.greenhouse.ui.screens.compraFornecedor.validation.toCompraFornecedorCadastroDataOrNull
-import org.greenhouse.ui.screens.compraFornecedor.validation.validarCompraFornecedorCadastro
 import org.greenhouse.ui.theme.AppTypography
 import org.greenhouse.ui.theme.Background
 import org.greenhouse.ui.theme.Gray
@@ -73,29 +58,31 @@ import org.jetbrains.compose.resources.painterResource
 
 @Composable
 fun CompraFornecedorCadastro(
+    viewModel: CompraFornecedorViewModel,
     onBack: () -> Unit,
-    onSave: (CompraFornecedorCadastroData) -> Unit,
+    onSave: () -> Unit,
+    embedded: Boolean = false,
 ) {
     val typography = AppTypography()
-    var form by remember { mutableStateOf(CompraFornecedorCadastroForm()) }
-    var errors by remember { mutableStateOf(emptyMap<String, String>()) }
-    var showSuccessMessage by remember { mutableStateOf(false) }
+    val errors = viewModel.erros.value
+    val recordId = viewModel.id.value.toLongOrNull()
+    val isSaving = viewModel.isSalvando
+    val errorMessage = viewModel.mensagemErro
 
-    fun updateForm(updatedForm: CompraFornecedorCadastroForm) {
-        form = updatedForm
-        showSuccessMessage = false
-        if (errors.isNotEmpty()) {
-            errors = validarCompraFornecedorCadastro(updatedForm)
-        }
+    fun updateForm(update: () -> Unit) {
+        if (isSaving) return
+        update()
+        viewModel.formularioAlterado()
     }
 
-    fun updateItem(
-        index: Int,
-        itemAtualizado: CompraItemForm,
-    ) {
-        val novosItens = form.itens.toMutableList()
-        novosItens[index] = itemAtualizado
-        updateForm(form.copy(itens = novosItens))
+    fun cancelarOuLimpar() {
+        if (isSaving) return
+        if (recordId != null) {
+            onBack()
+        } else {
+            viewModel.limparCampos()
+            viewModel.limparErro()
+        }
     }
 
     Column(
@@ -106,28 +93,30 @@ fun CompraFornecedorCadastro(
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = 24.dp, vertical = 20.dp),
     ) {
-        Box(
-            modifier = Modifier.fillMaxWidth().height(52.dp),
-            contentAlignment = Alignment.Center,
-        ) {
-            Text(
-                text = "Compras",
-                color = TextPrimary,
-                style = typography.titleMedium,
-            )
-            IconButton(
-                onClick = onBack,
-                modifier = Modifier.align(Alignment.CenterStart).size(48.dp),
+        if (!embedded) {
+            Box(
+                modifier = Modifier.fillMaxWidth().height(52.dp),
+                contentAlignment = Alignment.Center,
             ) {
-                Image(
-                    painter = painterResource(Res.drawable.icon_voltar),
-                    contentDescription = "Voltar",
-                    modifier = Modifier.size(32.dp),
+                Text(
+                    text = "Compras",
+                    color = TextPrimary,
+                    style = typography.titleMedium,
                 )
+                IconButton(
+                    onClick = onBack,
+                    enabled = !isSaving,
+                    modifier = Modifier.align(Alignment.CenterStart).size(48.dp),
+                ) {
+                    Image(
+                        painter = painterResource(Res.drawable.icon_voltar),
+                        contentDescription = "Voltar",
+                        modifier = Modifier.size(32.dp),
+                    )
+                }
             }
+            Spacer(Modifier.height(24.dp))
         }
-
-        Spacer(Modifier.height(24.dp))
 
         Column(
             modifier =
@@ -138,7 +127,7 @@ fun CompraFornecedorCadastro(
                     .padding(horizontal = 16.dp),
         ) {
             Text(
-                text = "Cadastrar Compra de Fornecedor",
+                text = if (recordId == null) "Cadastrar Compra de Fornecedor" else "Editar compra #$recordId",
                 color = TextPrimary,
                 style = typography.headlineLarge,
             )
@@ -151,9 +140,9 @@ fun CompraFornecedorCadastro(
                         CompraTextField(
                             label = "ID do funcionário",
                             required = true,
-                            value = form.funcionarioId,
+                            value = viewModel.funcionarioId.value,
                             onValueChange = { value ->
-                                updateForm(form.copy(funcionarioId = formatarDigitosCompra(value)))
+                                updateForm { viewModel.funcionarioId.value = formatarDigitosCompra(value) }
                             },
                             placeholder = "Informe o ID do funcionário",
                             error = errors["funcionarioId"],
@@ -162,9 +151,9 @@ fun CompraFornecedorCadastro(
                         CompraTextField(
                             label = "ID do fornecedor",
                             required = true,
-                            value = form.fornecedorId,
+                            value = viewModel.fornecedorId.value,
                             onValueChange = { value ->
-                                updateForm(form.copy(fornecedorId = formatarDigitosCompra(value)))
+                                updateForm { viewModel.fornecedorId.value = formatarDigitosCompra(value) }
                             },
                             placeholder = "Informe o ID do fornecedor",
                             error = errors["fornecedorId"],
@@ -173,9 +162,9 @@ fun CompraFornecedorCadastro(
                         CompraTextField(
                             label = "ID da forma de pagamento",
                             required = true,
-                            value = form.formaPagamentoId,
+                            value = viewModel.formaPagamentoId.value,
                             onValueChange = { value ->
-                                updateForm(form.copy(formaPagamentoId = formatarDigitosCompra(value)))
+                                updateForm { viewModel.formaPagamentoId.value = formatarDigitosCompra(value) }
                             },
                             placeholder = "Informe o ID da forma de pagamento",
                             error = errors["formaPagamentoId"],
@@ -187,9 +176,9 @@ fun CompraFornecedorCadastro(
                         CompraTextField(
                             label = "ID do funcionário",
                             required = true,
-                            value = form.funcionarioId,
+                            value = viewModel.funcionarioId.value,
                             onValueChange = { value ->
-                                updateForm(form.copy(funcionarioId = formatarDigitosCompra(value)))
+                                updateForm { viewModel.funcionarioId.value = formatarDigitosCompra(value) }
                             },
                             placeholder = "Informe o ID do funcionário",
                             error = errors["funcionarioId"],
@@ -199,9 +188,9 @@ fun CompraFornecedorCadastro(
                         CompraTextField(
                             label = "ID do fornecedor",
                             required = true,
-                            value = form.fornecedorId,
+                            value = viewModel.fornecedorId.value,
                             onValueChange = { value ->
-                                updateForm(form.copy(fornecedorId = formatarDigitosCompra(value)))
+                                updateForm { viewModel.fornecedorId.value = formatarDigitosCompra(value) }
                             },
                             placeholder = "Informe o ID do fornecedor",
                             error = errors["fornecedorId"],
@@ -211,9 +200,9 @@ fun CompraFornecedorCadastro(
                         CompraTextField(
                             label = "ID da forma de pagamento",
                             required = true,
-                            value = form.formaPagamentoId,
+                            value = viewModel.formaPagamentoId.value,
                             onValueChange = { value ->
-                                updateForm(form.copy(formaPagamentoId = formatarDigitosCompra(value)))
+                                updateForm { viewModel.formaPagamentoId.value = formatarDigitosCompra(value) }
                             },
                             placeholder = "Informe o ID da forma de pagamento",
                             error = errors["formaPagamentoId"],
@@ -231,9 +220,9 @@ fun CompraFornecedorCadastro(
                     Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
                         CompraTextField(
                             label = "Data da compra",
-                            value = form.dataCompra,
+                            value = viewModel.dataCompra.value,
                             onValueChange = { value ->
-                                updateForm(form.copy(dataCompra = formatarDataCompra(value)))
+                                updateForm { viewModel.dataCompra.value = formatarDataCompra(value) }
                             },
                             placeholder = "DD/MM/AAAA",
                             error = errors["dataCompra"],
@@ -241,9 +230,9 @@ fun CompraFornecedorCadastro(
                         )
                         CompraTextField(
                             label = "Data prevista de entrega",
-                            value = form.dataEntregaPrevista,
+                            value = viewModel.dataEntregaPrevista.value,
                             onValueChange = { value ->
-                                updateForm(form.copy(dataEntregaPrevista = formatarDataCompra(value)))
+                                updateForm { viewModel.dataEntregaPrevista.value = formatarDataCompra(value) }
                             },
                             placeholder = "DD/MM/AAAA",
                             error = errors["dataEntregaPrevista"],
@@ -254,9 +243,9 @@ fun CompraFornecedorCadastro(
                     Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                         CompraTextField(
                             label = "Data da compra",
-                            value = form.dataCompra,
+                            value = viewModel.dataCompra.value,
                             onValueChange = { value ->
-                                updateForm(form.copy(dataCompra = formatarDataCompra(value)))
+                                updateForm { viewModel.dataCompra.value = formatarDataCompra(value) }
                             },
                             placeholder = "DD/MM/AAAA",
                             error = errors["dataCompra"],
@@ -265,9 +254,9 @@ fun CompraFornecedorCadastro(
                         )
                         CompraTextField(
                             label = "Data prevista de entrega",
-                            value = form.dataEntregaPrevista,
+                            value = viewModel.dataEntregaPrevista.value,
                             onValueChange = { value ->
-                                updateForm(form.copy(dataEntregaPrevista = formatarDataCompra(value)))
+                                updateForm { viewModel.dataEntregaPrevista.value = formatarDataCompra(value) }
                             },
                             placeholder = "DD/MM/AAAA",
                             error = errors["dataEntregaPrevista"],
@@ -280,11 +269,7 @@ fun CompraFornecedorCadastro(
 
             Spacer(Modifier.height(16.dp))
 
-            StatusCompraField(
-                status = form.status,
-                onStatusChange = { updateForm(form.copy(status = it)) },
-                typography = typography,
-            )
+            Text("Status: ${viewModel.status.value.label()}", color = TextPrimary, style = typography.bodyMedium)
 
             Spacer(Modifier.height(16.dp))
 
@@ -292,7 +277,7 @@ fun CompraFornecedorCadastro(
             FieldError(errors["itens"])
             Spacer(Modifier.height(6.dp))
 
-            form.itens.forEachIndexed { index, item ->
+            viewModel.itens.value.forEachIndexed { index, item ->
                 if (index > 0) Spacer(Modifier.height(16.dp))
                 Row(
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -302,7 +287,7 @@ fun CompraFornecedorCadastro(
                         label = "ID do produto",
                         value = item.produtoId,
                         onValueChange = { value ->
-                            updateItem(index, item.copy(produtoId = formatarDigitosCompra(value)))
+                            viewModel.atualizarItem(index, item.copy(produtoId = formatarDigitosCompra(value)))
                         },
                         placeholder = "Informe o ID do produto",
                         error = errors["itens[$index].produtoId"],
@@ -313,7 +298,7 @@ fun CompraFornecedorCadastro(
                         label = "Quantidade",
                         value = item.quantidade,
                         onValueChange = { value ->
-                            updateItem(index, item.copy(quantidade = formatarDigitosCompra(value)))
+                            viewModel.atualizarItem(index, item.copy(quantidade = formatarDigitosCompra(value)))
                         },
                         placeholder = "Ex.: 1",
                         error = errors["itens[$index].quantidade"],
@@ -324,17 +309,17 @@ fun CompraFornecedorCadastro(
                         label = "Valor unitário",
                         value = item.valorUnitario,
                         onValueChange = { value ->
-                            updateItem(index, item.copy(valorUnitario = formatarValorCompra(value)))
+                            viewModel.atualizarItem(index, item.copy(valorUnitario = formatarValorCompra(value)))
                         },
                         placeholder = "Ex.: 10,00",
                         error = errors["itens[$index].valorUnitario"],
                         keyboardType = KeyboardType.Decimal,
                         modifier = Modifier.weight(1f),
                     )
-                    if (form.itens.size > 1) {
+                    if (viewModel.itens.value.size > 1) {
                         IconButton(
                             onClick = {
-                                updateForm(form.copy(itens = form.itens.filterIndexed { i, _ -> i != index }))
+                                viewModel.removerItem(index)
                             },
                             modifier = Modifier.padding(top = 30.dp).size(48.dp),
                         ) {
@@ -352,7 +337,7 @@ fun CompraFornecedorCadastro(
 
             OutlinedButton(
                 onClick = {
-                    updateForm(form.copy(itens = form.itens + CompraItemForm()))
+                    viewModel.adicionarItem()
                 },
                 shape = RoundedCornerShape(20.dp),
                 border = BorderStroke(1.dp, GreenPrimary),
@@ -371,9 +356,9 @@ fun CompraFornecedorCadastro(
 
             CompraTextField(
                 label = "Valor do frete",
-                value = form.valorFrete,
+                value = viewModel.valorFrete.value,
                 onValueChange = { value ->
-                    updateForm(form.copy(valorFrete = formatarValorCompra(value)))
+                    updateForm { viewModel.valorFrete.value = formatarValorCompra(value) }
                 },
                 placeholder = "Ex.: 15,00",
                 error = errors["valorFrete"],
@@ -382,8 +367,8 @@ fun CompraFornecedorCadastro(
 
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Checkbox(
-                    checked = form.freteIncluso,
-                    onCheckedChange = { updateForm(form.copy(freteIncluso = it)) },
+                    checked = viewModel.freteIncluso.value,
+                    onCheckedChange = { updateForm { viewModel.freteIncluso.value = it } },
                     colors = CheckboxDefaults.colors(checkedColor = GreenPrimary, uncheckedColor = GreenPrimary),
                 )
                 Text(
@@ -393,7 +378,7 @@ fun CompraFornecedorCadastro(
                 )
             }
 
-            val valorTotal = calcularValorTotalCompra(form)
+            val valorTotal = viewModel.valorTotal()
             if (valorTotal != null) {
                 Spacer(Modifier.height(8.dp))
                 Text(
@@ -407,8 +392,8 @@ fun CompraFornecedorCadastro(
 
             CompraTextField(
                 label = "Observação",
-                value = form.observacao,
-                onValueChange = { updateForm(form.copy(observacao = it)) },
+                value = viewModel.observacao.value,
+                onValueChange = { updateForm { viewModel.observacao.value = it } },
                 placeholder = "Digite uma observação (opcional)",
                 error = errors["observacao"],
                 keyboardType = KeyboardType.Text,
@@ -417,29 +402,26 @@ fun CompraFornecedorCadastro(
 
             Spacer(Modifier.height(24.dp))
 
+            errorMessage?.let {
+                Text(it, color = RedPrimary, style = typography.bodyMedium)
+                Spacer(Modifier.height(12.dp))
+            }
+
             BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
                 if (maxWidth < 340.dp) {
                     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         CompraSaveButton(
                             modifier = Modifier.fillMaxWidth(),
                             typography = typography,
-                            onClick = {
-                                saveCompraForm(
-                                    form = form,
-                                    onSave = onSave,
-                                    onValidationErrors = { errors = it },
-                                    onSaved = { showSuccessMessage = true },
-                                )
-                            },
+                            isSaving = isSaving,
+                            onClick = onSave,
                         )
                         CompraClearButton(
                             modifier = Modifier.fillMaxWidth(),
                             typography = typography,
-                            onClick = {
-                                form = CompraFornecedorCadastroForm()
-                                errors = emptyMap()
-                                showSuccessMessage = false
-                            },
+                            isSaving = isSaving,
+                            text = if (recordId == null) "Limpar campos" else "Cancelar",
+                            onClick = ::cancelarOuLimpar,
                         )
                     }
                 } else {
@@ -447,53 +429,20 @@ fun CompraFornecedorCadastro(
                         CompraSaveButton(
                             modifier = Modifier.width(160.dp),
                             typography = typography,
-                            onClick = {
-                                saveCompraForm(
-                                    form = form,
-                                    onSave = onSave,
-                                    onValidationErrors = { errors = it },
-                                    onSaved = { showSuccessMessage = true },
-                                )
-                            },
+                            isSaving = isSaving,
+                            onClick = onSave,
                         )
                         CompraClearButton(
                             modifier = Modifier.width(160.dp),
                             typography = typography,
-                            onClick = {
-                                form = CompraFornecedorCadastroForm()
-                                errors = emptyMap()
-                                showSuccessMessage = false
-                            },
+                            isSaving = isSaving,
+                            text = if (recordId == null) "Limpar campos" else "Cancelar",
+                            onClick = ::cancelarOuLimpar,
                         )
                     }
                 }
             }
-
-            if (showSuccessMessage) {
-                Spacer(Modifier.height(16.dp))
-                CompraSuccessMessage("Formulário validado com sucesso!")
-            }
         }
-    }
-}
-
-@Composable
-private fun CompraSuccessMessage(message: String) {
-    Row(
-        modifier =
-            Modifier
-                .fillMaxWidth()
-                .background(GreenSecondary.copy(alpha = 0.16f), RoundedCornerShape(12.dp))
-                .padding(12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        Image(
-            painter = painterResource(Res.drawable.icon_confirmar),
-            contentDescription = null,
-            modifier = Modifier.size(20.dp),
-        )
-        Text(text = message, color = GreenPrimary, style = AppTypography().bodyMedium)
     }
 }
 
@@ -542,58 +491,6 @@ private fun CompraTextField(
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun StatusCompraField(
-    status: StatusCompraCadastro,
-    onStatusChange: (StatusCompraCadastro) -> Unit,
-    typography: androidx.compose.material3.Typography,
-) {
-    var expanded by remember { mutableStateOf(false) }
-
-    Column {
-        RequiredLabel("Status", required = true, typography = typography)
-        Spacer(Modifier.height(6.dp))
-        ExposedDropdownMenuBox(
-            expanded = expanded,
-            onExpandedChange = { expanded = !expanded },
-        ) {
-            OutlinedTextField(
-                value = status.label(),
-                onValueChange = {},
-                readOnly = true,
-                modifier = Modifier.fillMaxWidth().menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable),
-                trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded) },
-                shape = RoundedCornerShape(12.dp),
-                colors =
-                    androidx.compose.material3.OutlinedTextFieldDefaults.colors(
-                        focusedTextColor = TextPrimary,
-                        unfocusedTextColor = TextPrimary,
-                        focusedContainerColor = Surface,
-                        unfocusedContainerColor = Surface,
-                        focusedBorderColor = GreenSecondary,
-                        unfocusedBorderColor = GreenPrimary,
-                    ),
-                textStyle = typography.bodyMedium,
-            )
-            ExposedDropdownMenu(
-                expanded = expanded,
-                onDismissRequest = { expanded = false },
-            ) {
-                StatusCompraCadastro.entries.forEach { option ->
-                    DropdownMenuItem(
-                        text = { Text(option.label(), color = TextPrimary, style = typography.bodyMedium) },
-                        onClick = {
-                            onStatusChange(option)
-                            expanded = false
-                        },
-                    )
-                }
-            }
-        }
-    }
-}
-
 @Composable
 private fun FieldError(error: String?) {
     if (error != null) {
@@ -628,15 +525,17 @@ private fun RequiredLabel(
 private fun CompraSaveButton(
     modifier: Modifier,
     typography: androidx.compose.material3.Typography,
+    isSaving: Boolean,
     onClick: () -> Unit,
 ) {
     Button(
         onClick = onClick,
+        enabled = !isSaving,
         modifier = modifier.height(52.dp),
         shape = RoundedCornerShape(20.dp),
         colors = ButtonDefaults.buttonColors(containerColor = GreenPrimary, contentColor = White),
     ) {
-        Text("Gravar", style = typography.bodyMedium)
+        Text(if (isSaving) "Gravando..." else "Gravar", style = typography.bodyMedium)
     }
 }
 
@@ -644,36 +543,23 @@ private fun CompraSaveButton(
 private fun CompraClearButton(
     modifier: Modifier,
     typography: androidx.compose.material3.Typography,
+    isSaving: Boolean,
+    text: String,
     onClick: () -> Unit,
 ) {
     OutlinedButton(
         onClick = onClick,
+        enabled = !isSaving,
         modifier = modifier.height(52.dp),
         shape = RoundedCornerShape(20.dp),
         border = BorderStroke(1.dp, GreenPrimary),
         colors = ButtonDefaults.outlinedButtonColors(contentColor = TextPrimary),
     ) {
-        Text("Limpar campos", style = typography.bodyMedium)
+        Text(text, style = typography.bodyMedium)
     }
 }
 
-private fun saveCompraForm(
-    form: CompraFornecedorCadastroForm,
-    onSave: (CompraFornecedorCadastroData) -> Unit,
-    onValidationErrors: (Map<String, String>) -> Unit,
-    onSaved: () -> Unit,
-) {
-    val validationErrors = validarCompraFornecedorCadastro(form)
-    onValidationErrors(validationErrors)
-    if (validationErrors.isEmpty()) {
-        form.toCompraFornecedorCadastroDataOrNull()?.let { data ->
-            onSave(data)
-            onSaved()
-        }
-    }
-}
-
-private fun StatusCompraCadastro.label(): String =
+internal fun StatusCompraCadastro.label(): String =
     when (this) {
         StatusCompraCadastro.PEDIDA -> "Pedida"
         StatusCompraCadastro.RECEBIDA -> "Recebida"

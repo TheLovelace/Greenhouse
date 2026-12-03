@@ -18,6 +18,14 @@ captures
 !*.xcworkspace/contents.xcworkspacedata
 **/xcshareddata/WorkspaceSettings.xcsettings
 node_modules/
+.env
 .env.*.local
 .devin/
 General
+# Credenciais locais do ESP32
+/firmware/sketch_greenhouse/secrets.h
+
+# Configuracoes locais e credenciais
+.env
+.env.*
+!.env.example
