@@ -12,8 +12,12 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CheckboxDefaults
+import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
@@ -25,12 +29,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import greenhouse.shared.generated.resources.Res
 import greenhouse.shared.generated.resources.icon_adicionar
-import greenhouse.shared.generated.resources.icon_editar
-import greenhouse.shared.generated.resources.icon_excluir
 import greenhouse.shared.generated.resources.icon_pesquisa
 import org.greenhouse.ui.theme.AppTypography
 import org.greenhouse.ui.theme.GreenPrimary
 import org.greenhouse.ui.theme.GreenSecondary
+import org.greenhouse.ui.theme.RedPrimary
 import org.greenhouse.ui.theme.Surface
 import org.greenhouse.ui.theme.TextPrimary
 import org.jetbrains.compose.resources.painterResource
@@ -61,10 +64,10 @@ fun CardItem(
         }
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
             IconButton(onClick = onEditar) {
-                Image(painterResource(Res.drawable.icon_editar), contentDescription = "Editar", modifier = Modifier.size(28.dp))
+                Icon(Icons.Default.Edit, contentDescription = "Editar", modifier = Modifier.size(28.dp), tint = GreenPrimary)
             }
             IconButton(onClick = onApagar) {
-                Image(painterResource(Res.drawable.icon_excluir), contentDescription = "Apagar", modifier = Modifier.size(28.dp))
+                Icon(Icons.Default.Delete, contentDescription = "Apagar", modifier = Modifier.size(28.dp), tint = RedPrimary)
             }
         }
     }

@@ -13,10 +13,14 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.Icon
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -27,8 +31,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import greenhouse.shared.generated.resources.Res
 import greenhouse.shared.generated.resources.icon_alerta
-import greenhouse.shared.generated.resources.icon_editar
-import greenhouse.shared.generated.resources.icon_excluir_light
 import org.greenhouse.ui.screens.alerta.model.AlertaItem
 import org.greenhouse.ui.theme.AppTypography
 import org.greenhouse.ui.theme.GreenPrimary
@@ -148,10 +150,11 @@ fun CardAlerta(
                     shape = RoundedCornerShape(14.dp),
                     border = BorderStroke(1.dp, GreenPrimary),
                 ) {
-                    Image(
-                        painter = painterResource(Res.drawable.icon_editar),
+                    Icon(
+                        imageVector = Icons.Default.Edit,
                         contentDescription = null,
                         modifier = Modifier.size(18.dp),
+                        tint = GreenPrimary,
                     )
                     Text(
                         "Editar",
@@ -165,8 +168,8 @@ fun CardAlerta(
                     shape = RoundedCornerShape(14.dp),
                     colors = ButtonDefaults.buttonColors(containerColor = RedPrimary, contentColor = White),
                 ) {
-                    Image(
-                        painter = painterResource(Res.drawable.icon_excluir_light),
+                    Icon(
+                        imageVector = Icons.Default.Delete,
                         contentDescription = null,
                         modifier = Modifier.size(18.dp),
                     )
