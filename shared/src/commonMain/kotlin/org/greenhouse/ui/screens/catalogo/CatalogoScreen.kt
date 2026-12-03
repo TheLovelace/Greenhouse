@@ -76,9 +76,11 @@ import org.greenhouse.ui.screens.compraFornecedor.model.StatusCompraCadastro
 import org.greenhouse.ui.navigation.AlertaRotas
 import org.greenhouse.ui.navigation.CategoriaRotas
 import org.greenhouse.ui.navigation.ClienteRotas
+import org.greenhouse.ui.navigation.CompraFornecedorRotas
 import org.greenhouse.ui.navigation.DescontoRotas
 import org.greenhouse.ui.navigation.EspecieRotas
 import org.greenhouse.ui.navigation.EstoqueRotas
+import org.greenhouse.ui.navigation.FornecedorRotas
 import org.greenhouse.ui.navigation.ModulosRotas
 import org.greenhouse.ui.navigation.PedidoRotas
 import org.greenhouse.ui.navigation.ProdutoRotas
@@ -168,17 +170,14 @@ fun CatalogoScreen(
             ModulosRotas.descontos -> descontoViewModel.backStack.last() == DescontoRotas.listagem
             ModulosRotas.estoque -> estoqueViewModel.backStack.last() == EstoqueRotas.listagem
             ModulosRotas.funcionarios -> !funcionarioViewModel.exibindoFormulario.value
-            ModulosRotas.fornecedores -> !fornecedorViewModel.exibindoFormulario
+            ModulosRotas.fornecedores -> fornecedorViewModel.backStack.last() == FornecedorRotas.listagem
             ModulosRotas.formasPagamento -> !formaPagamentoViewModel.exibindoFormulario.value
-            ModulosRotas.compras -> !compraFornecedorViewModel.exibindoFormulario
+            ModulosRotas.compras -> compraFornecedorViewModel.backStack.last() == CompraFornecedorRotas.listagem
             ModulosRotas.clientes -> clienteViewModel.backStack.last() == ClienteRotas.listagem
             ModulosRotas.pedidos -> pedidoViewModel.backStack.last() == PedidoRotas.listagem
             ModulosRotas.especies -> especieViewModel.backStack.last() == EspecieRotas.listagem
             ModulosRotas.alertas -> alertaViewModel.backStack.last() == AlertaRotas.listagem
         }
-    val emListagemPrincipal =
-        emListagem &&
-            !(emCompras && compraFornecedorViewModel.compraSelecionada != null)
     val formularioSelecionado =
         when (moduloAtual) {
             ModulosRotas.categorias -> categoriaViewModel.backStack.last() == CategoriaRotas.formulario
@@ -186,9 +185,9 @@ fun CatalogoScreen(
             ModulosRotas.descontos -> descontoViewModel.backStack.last() is DescontoRotas.formulario
             ModulosRotas.estoque -> estoqueViewModel.backStack.last() is EstoqueRotas.formulario
             ModulosRotas.funcionarios -> funcionarioViewModel.exibindoFormulario.value
-            ModulosRotas.fornecedores -> fornecedorViewModel.exibindoFormulario
+            ModulosRotas.fornecedores -> fornecedorViewModel.backStack.last() is FornecedorRotas.formulario
             ModulosRotas.formasPagamento -> formaPagamentoViewModel.exibindoFormulario.value
-            ModulosRotas.compras -> compraFornecedorViewModel.exibindoFormulario
+            ModulosRotas.compras -> compraFornecedorViewModel.backStack.last() is CompraFornecedorRotas.formulario
             ModulosRotas.clientes -> clienteViewModel.backStack.last() is ClienteRotas.formulario
             ModulosRotas.pedidos -> pedidoViewModel.backStack.last() is PedidoRotas.formulario
             ModulosRotas.especies -> especieViewModel.backStack.last() is EspecieRotas.formulario
@@ -234,15 +233,19 @@ fun CatalogoScreen(
             ModulosRotas.descontos -> descontoViewModel.novo()
             ModulosRotas.estoque -> estoqueViewModel.novo()
             ModulosRotas.funcionarios -> if (!funcionarioViewModel.exibindoFormulario.value) funcionarioViewModel.novo()
-            ModulosRotas.fornecedores -> if (!fornecedorViewModel.exibindoFormulario) fornecedorViewModel.novo()
+            ModulosRotas.fornecedores -> {
+                if (fornecedorViewModel.backStack.last() == FornecedorRotas.listagem) fornecedorViewModel.novo()
+            }
             ModulosRotas.formasPagamento -> if (!formaPagamentoViewModel.exibindoFormulario.value) formaPagamentoViewModel.novo()
             ModulosRotas.compras -> {
-                if (!compraFornecedorViewModel.exibindoFormulario) {
-                    if (compraFornecedorViewModel.compraSelecionada == null) {
-                        compraFornecedorViewModel.novo()
-                    } else if (compraFornecedorViewModel.compraSelecionada?.status == StatusCompraCadastro.PEDIDA) {
-                        compraFornecedorViewModel.editar()
+                when (compraFornecedorViewModel.backStack.last()) {
+                    CompraFornecedorRotas.listagem -> compraFornecedorViewModel.novo()
+                    is CompraFornecedorRotas.detalhes -> {
+                        if (compraFornecedorViewModel.compraSelecionada?.status == StatusCompraCadastro.PEDIDA) {
+                            compraFornecedorViewModel.editar()
+                        }
                     }
+                    is CompraFornecedorRotas.formulario -> Unit
                 }
             }
             ModulosRotas.clientes -> clienteViewModel.novo()
@@ -330,7 +333,7 @@ fun CatalogoScreen(
                         IconButton(
                             onClick = {
                                 when {
-                                    emListagemPrincipal -> onVoltarHome()
+                                    emListagem -> onVoltarHome()
                                     emCategorias -> categoriaViewModel.irParaListagem()
                                     emProdutos -> produtoViewModel.irParaListagem()
                                     emDescontos -> descontoViewModel.irParaListagem()
