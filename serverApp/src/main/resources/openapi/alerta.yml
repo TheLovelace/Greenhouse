@@ -86,10 +86,10 @@ paths:
           description: Não autorizado.
 
   /alertas/{id}:
-    parameters:
-      - $ref: '#/components/parameters/AlertaId'
 
     get:
+      parameters:
+        - $ref: '#/components/parameters/AlertaId'
       tags:
         - Alerta
       summary: Consultar regra por ID
@@ -108,6 +108,8 @@ paths:
           description: Não autorizado.
 
     put:
+      parameters:
+        - $ref: '#/components/parameters/AlertaId'
       tags:
         - Alerta
       summary: Atualizar regra
@@ -135,6 +137,8 @@ paths:
           description: Sem permissão.
 
     delete:
+      parameters:
+        - $ref: '#/components/parameters/AlertaId'
       tags:
         - Alerta
       summary: Excluir regra de alerta
@@ -151,10 +155,10 @@ paths:
           description: Sem permissão.
 
   /alertas/{id}/status:
-    parameters:
-      - $ref: '#/components/parameters/AlertaId'
 
     patch:
+      parameters:
+        - $ref: '#/components/parameters/AlertaId'
       tags:
         - Alerta
       summary: Ativar/inativar regra
