@@ -52,9 +52,9 @@ paths:
         '503':
           $ref: './status.yml#/components/responses/ServicoIndisponivel'
   /compra-fornecedor/{id}:
-    parameters:
-      - $ref: '#/components/parameters/CompraFornecedorId'
     get:
+      parameters:
+        - $ref: '#/components/parameters/CompraFornecedorId'
       tags:
         - Compra de Fornecedor
       summary: Buscar compra de fornecedor por ID
@@ -75,6 +75,8 @@ paths:
         '503':
           $ref: './status.yml#/components/responses/ServicoIndisponivel'
     put:
+      parameters:
+        - $ref: '#/components/parameters/CompraFornecedorId'
       tags:
         - Compra de Fornecedor
       summary: Atualizar compra de fornecedor
@@ -102,6 +104,8 @@ paths:
         '503':
           $ref: './status.yml#/components/responses/ServicoIndisponivel'
     delete:
+      parameters:
+        - $ref: '#/components/parameters/CompraFornecedorId'
       tags:
         - Compra de Fornecedor
       summary: Excluir compra de fornecedor
@@ -119,9 +123,9 @@ paths:
         '503':
           $ref: './status.yml#/components/responses/ServicoIndisponivel'
   /compra-fornecedor/{id}/status:
-    parameters:
-      - $ref: '#/components/parameters/CompraFornecedorId'
     patch:
+      parameters:
+        - $ref: '#/components/parameters/CompraFornecedorId'
       tags:
         - Compra de Fornecedor
       summary: Atualizar status da compra de fornecedor

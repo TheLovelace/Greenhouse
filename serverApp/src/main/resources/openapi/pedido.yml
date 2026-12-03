@@ -83,16 +83,16 @@ paths:
         '400':
           $ref: './status.yml#/components/responses/ErroRequisicao'
   /pedido/{id}:
-    parameters:
-      - name: id
-        in: path
-        required: true
-        description: Identificador numérico do pedido
-        schema:
-          type: integer
-          format: int64
-          minimum: 1
     get:
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: Identificador numérico do pedido
+          schema:
+            type: integer
+            format: int64
+            minimum: 1
       tags:
         - Pedido
       summary: Buscar pedido por ID
@@ -110,6 +110,15 @@ paths:
         '404':
           $ref: './status.yml#/components/responses/RecursoNaoEncontrado'
     put:
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: Identificador numérico do pedido
+          schema:
+            type: integer
+            format: int64
+            minimum: 1
       tags:
         - Pedido
       summary: Atualizar pedido
@@ -133,6 +142,15 @@ paths:
         '404':
           $ref: './status.yml#/components/responses/RecursoNaoEncontrado'
     delete:
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: Identificador numérico do pedido
+          schema:
+            type: integer
+            format: int64
+            minimum: 1
       tags:
         - Pedido
       summary: Excluir pedido
@@ -149,16 +167,16 @@ paths:
         '422':
           description: Pedido movimentou ou reserva estoque
   /pedido/{id}/status:
-    parameters:
-      - name: id
-        in: path
-        required: true
-        description: Identificador numérico do pedido
-        schema:
-          type: integer
-          format: int64
-          minimum: 1
     patch:
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: Identificador numérico do pedido
+          schema:
+            type: integer
+            format: int64
+            minimum: 1
       tags:
         - Pedido
       summary: Atualizar status do pedido

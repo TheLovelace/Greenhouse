@@ -56,6 +56,32 @@ paths:
         '404':
           $ref: './status.yml#/components/responses/RecursoNaoEncontrado'
 
+    put:
+      tags:
+        - Fornecedor
+      summary: Substituir fornecedor
+      description: Substitui todos os campos editáveis do fornecedor. O nome é obrigatório; campos opcionais omitidos ficam nulos.
+      operationId: substituirFornecedor
+      parameters:
+        - $ref: '#/components/parameters/FornecedorId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Fornecedor'
+      responses:
+        '200':
+          description: Fornecedor atualizado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Fornecedor'
+        '400':
+          $ref: './status.yml#/components/responses/ErroRequisicao'
+        '404':
+          $ref: './status.yml#/components/responses/RecursoNaoEncontrado'
+
     patch:
       tags:
         - Fornecedor
