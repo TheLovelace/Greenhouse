@@ -21,6 +21,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -30,6 +33,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -43,11 +47,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
 import greenhouse.shared.generated.resources.Res
 import greenhouse.shared.generated.resources.icon_adicionar_light
-import greenhouse.shared.generated.resources.icon_editar
-import greenhouse.shared.generated.resources.icon_excluir_light
 import greenhouse.shared.generated.resources.icon_filtro
 import greenhouse.shared.generated.resources.icon_pesquisa
 import greenhouse.shared.generated.resources.icon_voltar
@@ -60,7 +63,6 @@ import org.greenhouse.ui.theme.RedPrimary
 import org.greenhouse.ui.theme.TextPrimary
 import org.greenhouse.ui.theme.TextSecondary
 import org.greenhouse.ui.theme.White
-import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.painterResource
 
 data class CadastroListagemItem(
@@ -91,7 +93,7 @@ fun CadastroListagem(
     onBuscaRemota: (String) -> Unit = {},
     filtrosStatus: Map<String, String> = mapOf("Ativos" to "Ativo", "Inativos" to "Inativo"),
     rotuloAcaoPrincipal: String = "Editar",
-    iconeAcaoPrincipal: DrawableResource = Res.drawable.icon_editar,
+    iconeAcaoPrincipal: ImageVector = Icons.Default.Edit,
     rotuloAcaoDestrutiva: String = "Inativar",
     mostrarAcaoDestrutiva: (CadastroListagemItem) -> Boolean = { it.ativo },
     embedded: Boolean = false,
@@ -328,7 +330,7 @@ private fun CadastroRegistroCard(
     onEdit: () -> Unit,
     onDeactivate: () -> Unit,
     rotuloAcaoPrincipal: String,
-    iconeAcaoPrincipal: DrawableResource,
+    iconeAcaoPrincipal: ImageVector,
     rotuloAcaoDestrutiva: String,
     mostrarAcaoDestrutiva: Boolean,
     onConsultar: (() -> Unit)?,
@@ -391,10 +393,11 @@ private fun CadastroRegistroCard(
                         shape = RoundedCornerShape(14.dp),
                         border = BorderStroke(1.dp, GreenPrimary),
                     ) {
-                        Image(
-                            painter = painterResource(iconeAcaoPrincipal),
+                        Icon(
+                            imageVector = iconeAcaoPrincipal,
                             contentDescription = null,
                             modifier = Modifier.size(18.dp),
+                            tint = GreenPrimary,
                         )
                         Text(
                             rotuloAcaoPrincipal,
@@ -411,8 +414,8 @@ private fun CadastroRegistroCard(
                         shape = RoundedCornerShape(14.dp),
                         colors = ButtonDefaults.buttonColors(containerColor = RedPrimary, contentColor = White),
                     ) {
-                        Image(
-                            painter = painterResource(Res.drawable.icon_excluir_light),
+                        Icon(
+                            imageVector = Icons.Default.Delete,
                             contentDescription = null,
                             modifier = Modifier.size(18.dp),
                         )
